@@ -3,5 +3,10 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     target-branch: "preprod"
+    groups:
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
     schedule:
       interval: "daily"

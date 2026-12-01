@@ -1017,6 +1017,22 @@
       ],
       "releases": [
         {
+          "version": "3.5.1",
+          "status": "Maintenance · December 2026",
+          "title": "Updates to the tools that test FinBuddy",
+          "summary": "The form interaction tests use an updated Testing Library. Contributors can run the Vitest test suite, browse its results and generate coverage with the same tool version.",
+          "links": [
+            [
+              "Run the tests",
+              "https://github.com/theharithsa/finbuddy/blob/main/docs/testing.md"
+            ],
+            [
+              "Dependency update checks",
+              "https://github.com/theharithsa/finbuddy/issues/221"
+            ]
+          ]
+        },
+        {
           "version": "3.5.0",
           "status": "Product walkthrough · November 2026",
           "title": "See a household month from payday to a goal",
