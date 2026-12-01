@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [3.5.1] - 2026-12-01
+
+- Update Testing Library user-event to 14.6.13 and the Vitest runner, UI and V8 coverage provider to 5.1.1. Dependabot now proposes the Vitest packages together.
+- Update the web and Functions development lockfiles to cross-spawn 7.1.2 for [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m).
+- Refresh both required foundation checks when a maintainer edits a pull request’s documentation decision.
+
 ## [3.5.0] - 2026-11-25
 
 - Follow a household from salary and everyday expenses through bills, budgets, savings and a FinVision goal on the public homepage. Jump to the handbook task for each feature.
