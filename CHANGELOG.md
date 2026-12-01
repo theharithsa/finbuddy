@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.5.2] - 2026-12-01
+
+- Update the Radix separator used by the category and budget components to 1.2.0.
+- Apply the first grouped Vitest update. The runner, UI and V8 coverage provider now use 5.1.2.
+
 ## [3.5.1] - 2026-12-01
 
 - Update Testing Library user-event to 14.6.13 and the Vitest runner, UI and V8 coverage provider to 5.1.1. Dependabot now proposes the Vitest packages together.
