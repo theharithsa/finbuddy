@@ -1017,6 +1017,22 @@
       ],
       "releases": [
         {
+          "version": "3.5.2",
+          "status": "Maintenance · December 2026",
+          "title": "Category and budget dividers, and a test runner update",
+          "summary": "FinBuddy updated the shared divider used by the category and budget components. Contributors can run the web tests, coverage report and interactive test browser on the same Vitest patch.",
+          "links": [
+            [
+              "Run the tests",
+              "https://github.com/theharithsa/finbuddy/blob/main/docs/testing.md"
+            ],
+            [
+              "Dependency update checks",
+              "https://github.com/theharithsa/finbuddy/issues/225"
+            ]
+          ]
+        },
+        {
           "version": "3.5.1",
           "status": "Maintenance · December 2026",
           "title": "Updates to the tools that test FinBuddy",
