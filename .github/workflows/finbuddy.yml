@@ -1,6 +1,7 @@
 name: FinBuddy checks and Hosting
 on:
   pull_request:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
     branches: [main, preprod]
   push:
     branches: [main, preprod]

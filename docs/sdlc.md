@@ -11,7 +11,7 @@ The [release controls](release-controls.md) specify source/artifact identity, ow
 3. Open a PR with the issue, validation results, and the impact on rollout and rollback. Use `Closes #N` for full delivery and `Refs #N` for partial work. Review the relevant guides, README, changelog, and security guidance. In **Documentation impact**, write `Updated: <guides>` or `No change: <reason>`.
 4. Review the current diff and resolve review threads. The branch requires current-head foundation, web, API and historical Functions checks. Production additionally requires `promotion` and the exact-source `preprod-acceptance` receipt. The sole-maintainer rules retain zero independent approvals. Keep runtime acceptance separate from source merge.
 
-For a Dependabot PR, the maintainer reviews the dependency impact and adds the documentation decision to the PR description. Editing the description reruns the foundation check.
+For a Dependabot PR, the maintainer reviews the dependency impact and adds the documentation decision to the PR description. Editing the description reruns both required foundation checks against the new text.
 
 For new or materially changed public guides, follow the [first-time reader walkthrough](../.agents/skills/app-launchpad/references/product-launch.md#first-time-reader-walkthrough). Exercise the affected paths on the PR candidate and record live results after publication.
 
