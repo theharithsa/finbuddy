@@ -12,6 +12,8 @@ npm run test:run
 npm run build
 ```
 
+Vitest, its browser UI and the V8 coverage provider require matching versions. Dependabot groups those three development dependencies. Run `npm run test:coverage` to generate the HTML coverage report and `npm run test:ui` to open the interactive test runner.
+
 The foundation check validates the PR's **Documentation impact** section in CI and builds the homepage, handbook, policies, legacy routes and error pages for both Firebase Hosting and the GitHub Pages project path, and checks their internal links and anchors. For a local handbook check, run `python scripts/build_public_docs.py`. Use the [FinBuddy SDLC](sdlc.md) to map the change to the required CI and release checks.
 
 The [release-control tests](../tests/release-control.test.mts) reject failed/missing/stale acceptance, wrong source/tree/project, untrusted workflow/fork/PR runs, rerun attempts, changed artifacts and wrong acceptance actors. Root, API and historical Functions audits block on any reported vulnerability. The Functions build uses Node 22 and does not deploy the historical callable.
