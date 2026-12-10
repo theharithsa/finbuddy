@@ -16,6 +16,7 @@ import { WorkspaceShell } from './WorkspaceShell';
 
 const categories = getAllCategories();
 
+const ExpenseEditor = lazy(() => import('@/features/expenses/ExpenseEditor').then(({ ExpenseEditor }) => ({ default: ExpenseEditor })));
 const PlannerPage = lazy(() => import('@/features/finvision/PlannerPage'));
 
 function sampleHousehold(today: string): { household: Household; expenses: Expense[]; budgets: Budget[] } {
@@ -66,7 +67,9 @@ function sampleHousehold(today: string): { household: Household; expenses: Expen
 
 export default function DemoWorkspace() {
   const [today] = useState(indiaDate);
-  const [{ household, expenses, budgets }] = useState(() => sampleHousehold(today));
+  const [{ household, expenses: sampleExpenses, budgets }] = useState(() => sampleHousehold(today));
+  const [expenses, setExpenses] = useState(sampleExpenses);
+  const [adding, setAdding] = useState(false);
   const currentMonth = today.slice(0, 7);
   const mainRef = useRef<HTMLElement>(null);
   const { page, navigate } = useWorkspaceNavigation('home', mainRef);
@@ -87,7 +90,10 @@ export default function DemoWorkspace() {
   }
 
   return (
-    <WorkspaceShell page={page} mainRef={mainRef} onNavigate={navigate}>
+    <WorkspaceShell page={page} mainRef={mainRef} onNavigate={navigate} onAddExpense={() => setAdding(true)}>
+      {adding && <Suspense fallback={<p role="status">Opening expense…</p>}><ExpenseEditor demo history={expenses} onClose={() => setAdding(false)} onSave={async (values) => {
+        setExpenses((previous) => [{ ...values, id: crypto.randomUUID(), createdAt: new Date().toISOString() }, ...previous]);
+      }} /></Suspense>}
       {page === 'home' && <MoneyHome
         monthLabel={new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date(homeRange.from + 'T12:00:00'))}
         currentMonth={homeMonth === currentMonth} today={through}

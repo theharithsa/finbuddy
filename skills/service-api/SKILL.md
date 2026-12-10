@@ -12,6 +12,7 @@ Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [r
 - The token contract uses a UTC timestamp for dated credentials and `expiresAt: null` for non-expiring credentials. Apply the same expiry check when authenticating, listing, and pruning tokens. Revocation and account disablement apply to both kinds.
 - Keep write validators, operation routing, and Swagger schemas aligned. Use the shared household transaction for bill payments and the create transaction's idempotency record for retries.
 - Protect receipt references with the owner prefix, configured bucket, and response size cap. Do not fetch arbitrary receipt URLs or return their download tokens.
+- Write custom expense app names in the same owner-scoped transaction as the expense. Verify GET /catalog cannot return another owner’s apps.
 - Use the isolated Auth, Firestore, Functions and Storage emulators. Keep optional OTel resource identity `finbuddy-api` and emit only the registered route, method and status.
 - Keep the Firebase Admin and Functions SDK versions compatible. Import the HTTP request and response types from the Functions SDK so they match the Express version it runs.
 - The API and committed-expense audit deploy as `finbuddy-api` to `asia-south1` with `finbuddy-runtime@<selected-project>.iam.gserviceaccount.com`. Bind only that project's ingest secret and receipt bucket. The pre-production runtime must be denied production data/files/secrets.

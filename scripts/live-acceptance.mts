@@ -1,3 +1,4 @@
+import { syntheticReceiptImage } from '../tests/browser/receipt-fixtures.ts';
 import { checkLibraryTabs } from '../tests/browser/library-tabs.ts';
 import { dataRoot, deploymentTargets, firebaseProject } from '../api/shared/environment.ts';
 import assert from 'node:assert/strict';
@@ -98,7 +99,20 @@ try {
       currentCase = `browser-${width}-expense-create-edit-delete`;
       await page.getByRole('button', { name: 'Add expense', exact: true }).click();
       const add = page.getByRole('dialog', { name: 'Add expense', exact: true });
-      await add.getByLabel('Amount').fill('24.50');
+      currentCase = 'hosted-receipt-scan-app-' + width;
+      const syntheticBill = await syntheticReceiptImage(page, ['Zomato', 'Grand Total Rs. 24.50']);
+      await add.getByLabel('Scan a bill').setInputFiles({ name: 'synthetic-bill.png', mimeType: 'image/png', buffer: syntheticBill });
+      await expect(add.getByLabel('Amount')).toHaveValue('24.50', { timeout: 65000 });
+      await expect(add.getByLabel('Category', { exact: true })).toHaveValue('Food & Dining');
+      const appSelect = add.getByLabel('App or payment method');
+      await expect(appSelect).toHaveValue('Zomato');
+      if (width === 1365) {
+        await appSelect.selectOption({ label: 'Add a new app…' });
+        await add.getByLabel('New app name').fill('Release Test Wallet');
+      } else {
+        await appSelect.selectOption({ label: 'Release Test Wallet' });
+        await add.getByLabel('Attach this bill when saving').uncheck();
+      }
       await add.getByRole('button', { name: 'Food & Dining', exact: true }).click();
       await add.getByLabel('Note', { exact: false }).fill(`Release browser ${width}`);
       await add.getByRole('button', { name: 'Save expense' }).click();
@@ -107,6 +121,10 @@ try {
       await nav.getByRole('button', { name: 'Expenses', exact: true }).click();
       await page.getByRole('button', { name: `Edit expense: Release browser ${width}`, exact: true }).click();
       const edit = page.getByRole('dialog', { name: 'Edit expense', exact: true });
+      await edit.getByRole('button', { name: /More details/i }).click();
+      await expect(edit.getByLabel('App or payment method')).toHaveValue('Release Test Wallet');
+      await expect(edit.getByLabel(width === 1365 ? 'Replace receipt' : 'Scan a bill')).toBeVisible();
+      passed.push('hosted-receipt-scan-app-' + width);
       await edit.getByLabel('Amount').fill('25.50');
       await edit.getByRole('button', { name: 'Save changes' }).click();
       await expect(edit).toHaveCount(0);

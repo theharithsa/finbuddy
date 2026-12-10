@@ -1,6 +1,6 @@
 # FinBuddy
 
-FinBuddy is an INR-first household finance workspace. See what came in this month, review what went out, check bills and EMIs, and keep dated records of savings and investments.
+FinBuddy is an INR-first household finance workspace. In **Add expense**, scan a bill photo or PDF, review its total and category, and save. Choose **More details → App or payment method → Add a new app** to remember a payment option. See what came in this month, review what went out, check bills and EMIs, and keep dated records of savings and investments.
 
 [Product homepage](https://finbuddy-2025.web.app/) · [Sign in](https://finbuddy-2025.web.app/signin) · [Try the sample household](https://finbuddy-2025.web.app/app?demo=1) · [Watch the three-minute household tour](https://finbuddy-2025.web.app/#tour) · [Help center](https://finbuddy-2025.web.app/docs/) · [Project handbook](https://theharithsa.github.io/finbuddy/docs/product.html)
 

@@ -163,6 +163,26 @@ test('FinBuddy HTTP API through Firebase emulators', async (t) => {
     assert.equal((await api('/profile', read.token)).status, 200);
   });
 
+  await t.test('remembers new expense apps through create and edit only for their owner', async () => {
+    const create = await api('/expenses', write.token, 'POST', { ...expense, app: 'Local Pay' }, 'custom-app');
+    assert.equal(create.status, 201);
+    const { id } = await create.json() as { id: string };
+    const replay = await api('/expenses', write.token, 'POST', { ...expense, app: 'Local Pay' }, 'custom-app');
+    assert.equal(replay.status, 200);
+    assert.equal((await api('/expenses/' + id, write.token, 'PATCH', { app: 'Metro Wallet' })).status, 200);
+    assert.equal((await api('/expenses/' + id, write.token, 'DELETE')).status, 204);
+    async function savedApps(token: string) {
+      const res = await api('/catalog', token);
+      assert.equal(res.status, 200);
+      const body = await res.json() as { platforms: { name: string }[] };
+      return body.platforms.map((p) => p.name);
+    }
+    const mine = await savedApps(read.token);
+    assert.equal(mine.filter((name) => name === 'Local Pay').length, 1);
+    assert.ok(mine.includes('Metro Wallet'));
+    assert.ok(!(await savedApps(other.token)).includes('Local Pay'));
+  });
+
   let expenseId = '';
   await t.test('handles retries, validates fields, and isolates records between accounts', async () => {
     const writes = await Promise.all([api('/expenses', write.token, 'POST', expense, 'expense-1'), api('/expenses', write.token, 'POST', expense, 'expense-1')]);

@@ -118,9 +118,9 @@ test('persists optional fields and a receipt, then edits, filters and deletes th
   await add.getByLabel('Category', { exact: true }).selectOption('Food & Dining');
   await add.getByLabel('Note', { exact: false }).fill('Synthetic lunch');
   await add.getByRole('button', { name: /more details/i }).click();
-  await add.getByLabel('Platform').selectOption('Swiggy');
+  await add.getByLabel('App or payment method').selectOption('Swiggy');
   await add.getByRole('button', { name: 'Family', exact: true }).click();
-  await add.getByLabel('Attach receipt').setInputFiles({
+  await add.getByLabel('Scan a bill').setInputFiles({
     name: 'synthetic-receipt.png',
     mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jF1sAAAAASUVORK5CYII=', 'base64'),
@@ -168,6 +168,27 @@ test('persists optional fields and a receipt, then edits, filters and deletes th
   await page.getByRole('menuitem', { name: 'Delete expense' }).click();
   await confirm.getByRole('button', { name: 'Delete expense' }).click();
   await expect(page.getByRole('heading', { name: 'No expenses in this period' })).toBeVisible();
+});
+
+test('remembers a custom payment app after reloading and deleting its expense', async ({ page }) => {
+  await createAccount(page);
+  const form = await openExpense(page);
+  await form.getByLabel('Amount').fill('97');
+  await form.getByLabel('Category', { exact: true }).selectOption('Transportation');
+  await form.getByLabel('Note').fill('Test ride');
+  await form.getByRole('button', { name: /More details/ }).click();
+  await form.getByLabel('App or payment method').selectOption({ label: 'Add a new app…' });
+  await form.getByLabel('New app name').fill('Namma Yatri');
+  await form.getByRole('button', { name: 'Save expense' }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByRole('button', { name: 'Actions for Test ride' }).click();
+  await page.getByRole('menuitem', { name: 'Delete expense' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete expense' }).click();
+  await expect(page.getByRole('heading', { name: 'No expenses in this period' })).toBeVisible();
+  await page.reload();
+  const next = await openExpense(page);
+  await next.getByRole('button', { name: /More details/ }).click();
+  await expect(next.getByLabel('App or payment method').locator('option', { hasText: 'Namma Yatri' })).toHaveCount(1);
 });
 
 test('navigation, secondary screens and dark mode work on a phone', async ({ page }) => {
@@ -516,7 +537,7 @@ test('visitors can explore sample spending without Firebase account requests', a
   await expect(page.getByRole('heading', { name: 'Your money, in view.' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Monthly money summary' })).toContainText('₹45,560.00');
   await expect(page.getByRole('button', { name: 'Add income' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add expense' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Add expense', exact: true })).toBeVisible();
 
   const nav = page.getByRole('navigation', { name: 'Workspace', exact: true });
   await nav.getByRole('button', { name: 'More', exact: true }).click();

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-10
+
+- Scan a receipt photo or PDF in Add expense. Review the rupee total, date, merchant, category and app before saving.
+- Save your own app or payment method with an expense and select it again in the workspace or through the developer catalog. Try scanning with a temporary expense in the demo.
+
 ## [3.5.2] - 2026-12-01
 
 - Update the Radix separator used by the category and budget components to 1.2.0.

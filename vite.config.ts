@@ -4,6 +4,7 @@ import { defineConfig } from "vite";
 
 import { resolve } from 'path'
 import packageJson from './package.json';
+import { receiptModel } from './scripts/receipt-model';
 import { publicWebsite } from './scripts/public-website';
 
 const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
@@ -11,6 +12,7 @@ const projectRoot = process.env.PROJECT_ROOT || import.meta.dirname
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [
+    receiptModel(),
     publicWebsite(projectRoot, mode),
     react(),
     tailwindcss(),

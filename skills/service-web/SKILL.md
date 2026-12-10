@@ -9,6 +9,7 @@ Read the [continuation](continuation.md), [design](../../docs/design.md), and [r
 
 - The static homepage at `/` leads to `/signin`, `/app?demo=1` and `/finvision?demo=1`. Vite and Firebase map only the application routes to `app.html`. Keep old homepage deep links and return a real HTTP 404 for missing routes.
 - `AccountApp.tsx` owns the signed-in workspace and sign-in view. `DemoWorkspace.tsx` is lazy-loaded separately and uses synthetic data. Keep the demo independent of account Firebase requests.
+- In Add expense, load OCR and PDF assets only when a bill is selected. Keep worker, engine and language files on the same origin. Use the synthetic photo and PDF browser tests to verify the actual model, manual edits and demo isolation.
 - Keep FinVision reachable from Home, Savings and More. Use the shared forecast for the signed-in dashboard, the public demo and the deposit preview. Verify saved and estimated balances independently at desktop and phone widths.
 - Reuse the Material 3 styles, shared filled glyphs, device-local appearance provider, and accessible dialog patterns. Preserve Google account photos and the initials fallback.
 - Keep Preferences as the first Settings view. Developer Options uses the same section navigation for signed-in accounts, with the token form mounted only while that view is open. The demo shows Preferences without token requests.
