@@ -1017,6 +1017,16 @@
       ],
       "releases": [
         {
+          "version": "3.6.0",
+          "status": "Expenses · December 2026",
+          "title": "Read a bill and remember your payment apps",
+          "summary": "Choose a photo or PDF in Add expense, check the suggested total, date, category and shop, then save. Add a new payment app in the same form. You can try scanning in the demo without uploading a receipt.",
+          "links": [
+            ["Scan your first bill", "product.html#log-your-first-expense"],
+            ["How FinBuddy handles receipts", "privacy-policy.html#what-we-use"]
+          ]
+        },
+        {
           "version": "3.5.2",
           "status": "Maintenance · December 2026",
           "title": "Category and budget dividers, and a test runner update",

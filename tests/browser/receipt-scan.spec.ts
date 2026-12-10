@@ -1,22 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { syntheticReceiptImage } from './receipt-fixtures';
 
 const lines = ['Zomato', 'Invoice date 10/12/2026', 'Sub total 300.00', 'Grand Total Rs. 315.50'];
-
-async function receiptImage(page: Page, jpeg = false): Promise<Buffer> {
-  const data = await page.evaluate(({ lines, jpeg }) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 950;
-    canvas.height = 400;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, 950, 400);
-    ctx.font = '36px Arial';
-    ctx.fillStyle = 'black';
-    lines.forEach((text, i) => ctx.fillText(text, 40, 65 + i * 80));
-    return canvas.toDataURL(jpeg ? 'image/jpeg' : 'image/png').split(',')[1];
-  }, { lines, jpeg });
-  return Buffer.from(data, 'base64');
-}
 
 function receiptPdf(jpeg?: Buffer): Buffer {
   const content = jpeg ? 'q 475 0 0 200 0 0 cm /Img Do Q' : 'BT /F 18 Tf 16 165 Td 38 TL ' + lines.map((s) => '(' + s + ') Tj T*').join(' ') + ' ET';
@@ -55,7 +40,7 @@ for (const format of ['photo', 'digital PDF', 'scanned PDF'] as const) {
       return route.abort();
     });
     const pdf = format !== 'photo';
-    const buffer = pdf ? receiptPdf(format === 'scanned PDF' ? await receiptImage(page, true) : undefined) : await receiptImage(page);
+    const buffer = pdf ? receiptPdf(format === 'scanned PDF' ? await syntheticReceiptImage(page, lines, true) : undefined) : await syntheticReceiptImage(page, lines);
     await form.getByLabel('Scan a bill').setInputFiles({ name: pdf ? 'bill.pdf' : 'bill.png', mimeType: pdf ? 'application/pdf' : 'image/png', buffer });
     await expect(form.getByLabel('Amount')).toHaveValue('315.50', { timeout: 65000 });
     await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-12-10');
