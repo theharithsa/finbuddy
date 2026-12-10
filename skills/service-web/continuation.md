@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[Receipt picker (#237)](https://github.com/theharithsa/finbuddy/issues/237) covers the native keyboard chooser, desktop file drop, local thumbnail cleanup and inline validation. Check the empty and selected states at phone and desktop widths with both light and dark appearance.
+
 [Receipt-assisted expenses (#234)](https://github.com/theharithsa/finbuddy/issues/234) adds local English OCR, editable suggestions and custom app entry in Add expense. Exercise a photo, a text PDF and a scanned PDF in the demo. Verify that saving an account expense uploads the selected file once.
 
 [Product tour and domain (#218)](https://github.com/theharithsa/finbuddy/issues/218) adopts App Launchpad v1.14.3 and preserves FinBuddy’s site generator. The player, captions, chapters and transcript cover ten filmed household tasks. The approved DNS and provider certificate state is tracked independently from the website release.

@@ -1,6 +1,6 @@
 # FinBuddy Material 3 design
 
-FinBuddy opens on Home for a monthly money check-in. Add expense is available across the workspace and requires an amount and category. Today and Cash are the defaults. The optional note stays in view. Date, platform, people, and receipts sit under More details. Recurring templates open the same form with their values filled in.
+FinBuddy opens on Home for a monthly money check-in. Add expense is available across the workspace and requires an amount and category. Today and Cash are the defaults. The Scan a bill row above Amount opens the device file picker and accepts a dropped bill on desktop. The selected file shows its name, size and a local thumbnail for photos. The optional note stays in view. Date, app or payment method, and people sit under More details. Recurring templates open the same form with their values filled in.
 
 ## Household money check-in
 
