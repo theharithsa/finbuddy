@@ -1,9 +1,10 @@
-import { FieldPath, type DocumentData, type Firestore } from 'firebase-admin/firestore';
+import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { UserRecord } from 'firebase-admin/auth';
 import { z } from 'zod';
 import { applyBillPayment, householdPaths, maxPaise } from '../shared/household';
 import { hasControlCharacters, paymentInput, paymentOutput, resource, resourceOutput, type ResourceName } from './contracts';
 import { ApiError, requestData } from './errors';
+import { customApp, expenseAppsCollection, expensePlatforms } from '../shared/expense-apps';
 import { digest } from './tokens';
 
 import { storageBucket, dataNamespace, environment } from './deployment';
@@ -31,6 +32,16 @@ export function receiptPath(uid: string, value: unknown): string | undefined {
 
 function ownerCollection(db: Firestore, uid: string, collection: string) {
   return db.collection(`${dataNamespace}/users`).doc(uid).collection(collection);
+}
+
+export async function getExpensePlatforms(db: Firestore, uid: string) {
+  const snapshot = await ownerCollection(db, uid, expenseAppsCollection).get();
+  return expensePlatforms(snapshot.docs.map((item) => item.get('name')));
+}
+
+function rememberApp(tx: Transaction, db: Firestore, uid: string, resourceName: ResourceName, value: unknown) {
+  const item = resourceName === 'expenses' && customApp(value);
+  if (item) tx.set(ownerCollection(db, uid, expenseAppsCollection).doc(item.id), { name: item.name });
 }
 
 function project(schema: z.ZodObject, value: Record<string, unknown>) {
@@ -113,6 +124,7 @@ export async function createRecord(db: Firestore, user: UserRecord, name: Resour
     validateDates(name, input);
     const data = { ...defaults(user, name, input), ...input };
     tx.create(record, data);
+    rememberApp(tx, db, uid, name, input.app);
     tx.create(operation, { recordId: record.id, fingerprint, createdAt: new Date().toISOString() });
     return { data: output(name, uid, record.id, data), created: true };
   });
@@ -139,6 +151,7 @@ export async function changeRecord(db: Firestore, uid: string, name: ResourceNam
     }
     const updates = name === 'budget-templates' ? { ...input, ...templateTotal(input) } : input;
     tx.update(ref, updates);
+    rememberApp(tx, db, uid, name, input.app);
     return output(name, uid, id, { ...data, ...updates });
   });
 }

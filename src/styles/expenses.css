@@ -56,6 +56,12 @@ button.m3-expense-row-main:hover { background: var(--m3-surface-high); }
 .m3-expense-details { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
 .m3-people-field, .m3-receipt-field { grid-column: 1/-1; min-width: 0; }
 .m3-people-field legend { padding-bottom: 6px; }
+.m3-scan-receipt { display: grid; gap: 4px; padding: 10px 14px; border-radius: 12px; background: var(--m3-surface-low); }
+.m3-scan-receipt small, .m3-scan-receipt [role="status"] { color: var(--m3-on-surface-variant); font-size: .8125rem; }
+.m3-scan-receipt [role="status"]:empty { display: none; }
+.m3-scan-receipt input[type="file"] { width: 100%; min-width: 0; }
+.m3-attach-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font: var(--m3-body-medium); }
+.m3-scan-receipt button { justify-self: start; }
 .m3-receipt-file { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; font: var(--m3-body-medium); overflow-wrap: anywhere; }
 .m3-field-error { color: var(--m3-on-error-container); background: var(--m3-error-container); padding: 9px 12px; border-radius: 8px; font: var(--m3-body-medium); }
 .m3-expense-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }

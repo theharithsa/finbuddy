@@ -18,6 +18,8 @@ All routes use `/api/v1`. Swagger is at `/api/v1/docs` and the machine-readable 
 | Receipts | Download an existing owner-prefixed receipt through the expense route |
 | Developer Options | List, generate and revoke tokens using a Firebase sign-in session |
 
+To remember an expense app, send its name in the existing `app` field on `POST /expenses` or `PATCH /expenses/{id}`. `GET /catalog` returns built-in platforms and your saved names, even after the expense is deleted. Custom apps have category `General`. OCR runs in the web expense editor.
+
 The API uses the same account data as the workspace. Device-local appearance, demo data, public publishing, Kautilya, and FinVision have separate lifecycles. Shared records can be read by their owner through the API and edited from the workspace. Use the workspace to upload or remove receipt attachments, or to delete an expense with an attachment. Legacy receipts without the caller's owner prefix are excluded from API downloads.
 
 ## Authentication and requests

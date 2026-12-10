@@ -27,7 +27,7 @@ npx --no-install playwright install chromium
 npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy "npm run test:browser"
 ```
 
-For an installed Chrome channel, set `FINBUDDY_BROWSER_CHANNEL=chrome`. Browser fixtures create disposable Auth users and synthetic finance records under the demo project. Run only against the emulator. Playwright starts its own local Vite process.
+For an installed Chrome channel, set `FINBUDDY_BROWSER_CHANNEL=chrome`. Browser fixtures create disposable Auth users and synthetic finance records under the demo project. Run only against the emulator. Playwright starts its own local Vite process. The receipt scan suite uses synthetic PNG, text PDF and image-only PDF bills, including a phone viewport. It checks the actual model, corrected fields and custom app reuse. The API emulator suite verifies that a second account cannot list the first account’s app names.
 
 | Case | Check |
 | --- | --- |

@@ -7,6 +7,7 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 Read the [continuation](continuation.md) and [test catalog](../../docs/testing.md). `src/lib/firebase.ts` and `src/lib/household-firestore.ts` implement browser data access. The root `firestore.rules`, `firestore.indexes.json`, `storage.rules` and `firebase.json` define the checked-in provider contract.
 
+- Remember each custom payment app under the owner’s `expenseApps` collection using the shared normalized key. Removing an expense must keep that app available. Remove replaced receipt blobs only inside the current environment and owner path.
 - Preserve Firebase UIDs and private documents under the selected `prod/data/users/{uid}` or `preprod/data/users/{uid}` root. Validate legacy dates and receipt references. Store household amounts as integer paise and keep the existing INR ledger conversion at the boundary.
 - Use the household transaction when recording or linking bill payments. A linked payment and its ledger entry represent one expense.
 - Keep Auth domain and provider settings separate from Hosting releases. Test signed-out and second-account access, including receipt paths and all applicable rules. A browser-generated owner path alone is insufficient evidence of isolation.

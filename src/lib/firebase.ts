@@ -1,9 +1,10 @@
 import { firebaseEnvironment, firestoreRoot, receiptRoot } from './firebase-environment';
 import { accountCanAccess } from '../../api/shared/environment';
+import { customApp, expenseAppsCollection } from '../../api/shared/expense-apps';
 import { localDate } from '@/lib/finance-period';
 import { initializeApp, FirebaseError } from 'firebase/app';
 import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, User, sendSignInLinkToEmail, signInWithEmailLink, isSignInWithEmailLink, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, onSnapshot, increment, deleteField, type FieldValue, Unsubscribe } from 'firebase/firestore';
+import { getFirestore, connectFirestoreEmulator, writeBatch, type WriteBatch, collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, onSnapshot, increment, deleteField, type FieldValue, Unsubscribe } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import type { Budget, Expense, Person } from './types';
 
@@ -87,7 +88,7 @@ export function generateReceiptPath(userId: string, fileName: string): string {
 export async function deleteOwnedReceipt(userId: string, url: string): Promise<void> {
   try {
     const receipt = ref(storage, url);
-    if (receipt.bucket === app.options.storageBucket && receipt.fullPath.startsWith(`receipts/${userId}/`)) {
+    if (receipt.bucket === app.options.storageBucket && receipt.fullPath.startsWith(`${receiptRoot}/${userId}/`)) {
       await deleteObject(receipt);
     }
   } catch {
@@ -100,20 +101,7 @@ export async function deleteOwnedReceipt(userId: string, url: string): Promise<v
  * @param file - The file to validate
  * @returns true if valid, throws error if invalid
  */
-export const validateReceiptFile = (file: File): boolean => {
-  const maxSize = 5 * 1024 * 1024; // 5MB
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'application/pdf'];
-
-  if (file.size > maxSize) {
-    throw new Error('File size must be less than 5MB');
-  }
-
-  if (!allowedTypes.includes(file.type)) {
-    throw new Error('Only JPEG, PNG, WebP, and PDF files are allowed');
-  }
-
-  return true;
-};
+export { validateReceiptFile } from '@/features/expenses/receipt-file';
 
 export { storage, auth, db };
 
@@ -193,6 +181,16 @@ function validateExpenseAmount(amount: number) {
   }
 }
 
+export async function getExpenseAppNames(userId: string): Promise<string[]> {
+  const snapshot = await getDocs(collection(db, firestoreRoot + '/users', userId, expenseAppsCollection));
+  return snapshot.docs.map((entry) => entry.get('name')).filter((name): name is string => typeof name === 'string');
+}
+
+function rememberExpenseApp(batch: WriteBatch, userId: string, value: unknown) {
+  const item = customApp(value);
+  if (item) batch.set(doc(db, firestoreRoot + '/users', userId, expenseAppsCollection, item.id), { name: item.name });
+}
+
 export async function addExpenseToFirestore(userId: string, expense: NewExpense): Promise<string> {
   validateExpenseAmount(expense.amount);
   const data = {
@@ -206,7 +204,11 @@ export async function addExpenseToFirestore(userId: string, expense: NewExpense)
     ...(expense.receiptFileName && { receiptFileName: expense.receiptFileName }),
     ...(expense.peopleIds?.length && { peopleIds: expense.peopleIds }),
   };
-  const created = await addDoc(collection(db, `${firestoreRoot}/users`, userId, 'expenses'), data);
+  const created = doc(collection(db, `${firestoreRoot}/users`, userId, 'expenses'));
+  const batch = writeBatch(db);
+  batch.set(created, data);
+  rememberExpenseApp(batch, userId, expense.app);
+  await batch.commit();
   return created.id;
 }
 
@@ -220,7 +222,10 @@ export async function updateExpenseInFirestore(userId: string, expenseId: string
     updates.receiptUrl = deleteField();
     updates.receiptFileName = deleteField();
   }
-  await updateDoc(doc(db, `${firestoreRoot}/users`, userId, 'expenses', expenseId), updates);
+  const batch = writeBatch(db);
+  batch.update(doc(db, `${firestoreRoot}/users`, userId, 'expenses', expenseId), updates);
+  rememberExpenseApp(batch, userId, fields.app);
+  await batch.commit();
 }
 
 export function deleteExpenseFromFirestore(userId: string, expenseId: string): Promise<void> {
