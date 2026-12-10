@@ -75,3 +75,70 @@ test('keeps manual edits when a bill is replaced or cannot be read', async ({ pa
   await expect(form.getByLabel('App or payment method')).toHaveValue('');
   await expect(form.getByRole('button', { name: 'Save expense' })).toBeEnabled();
 });
+
+test('opens the receipt picker from the keyboard, previews the photo and clears it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const input = form.getByLabel('Scan a bill');
+  const target = form.locator('label:has(input[type="file"])');
+  await form.getByLabel('Amount').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(input).toBeFocused();
+  await expect(target).toHaveCSS('outline-style', 'solid');
+  const buffer = await syntheticReceiptImage(page, lines);
+  const selection = page.waitForEvent('filechooser', { timeout: 6000 });
+  await page.keyboard.press('Enter');
+  const chooser = await selection;
+  const bill = { name: 'breakfast-bill.png', mimeType: 'image/png', buffer };
+  await chooser.setFiles(bill);
+  await expect(target.getByText(bill.name)).toBeVisible();
+  const thumbnail = target.locator('img');
+  await expect(thumbnail).toBeVisible();
+  const originalUrl = await thumbnail.getAttribute('src');
+  expect(originalUrl).toMatch(/^blob:/);
+  await expect(form.getByLabel('Amount')).toHaveValue('315.50', { timeout: 65000 });
+  await form.getByRole('button', { name: 'Clear file' }).click();
+  await expect(target.getByText('Choose file')).toBeVisible();
+  await expect(thumbnail).toHaveCount(0);
+  expect(await page.evaluate(async (url) => {
+    try { return (await fetch(url!)).ok; } catch { return false; }
+  }, originalUrl)).toBe(false);
+  await input.setInputFiles(bill);
+  await expect(thumbnail).toBeVisible();
+});
+
+test('accepts a dropped PDF and keeps it when a later drop is invalid', async ({ page }) => {
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const input = form.getByLabel('Scan a bill');
+  const target = form.locator('label:has(input[type="file"])');
+  const data = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(bytes)], 'lunch.pdf', { type: 'application/pdf' }));
+    return transfer;
+  }, [...receiptPdf()]);
+  await target.dispatchEvent('dragover', { dataTransfer: data });
+  await expect(target.getByText('Drop bill')).toBeVisible();
+  await target.dispatchEvent('drop', { dataTransfer: data });
+  await expect(target.getByText('lunch.pdf')).toBeVisible();
+  await expect(form.getByLabel('Amount')).toHaveValue('315.50');
+  expect(await target.locator('img').count()).toBe(0);
+  const tooMany = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['1'], 'first.jpg', { type: 'image/jpeg' }));
+    transfer.items.add(new File(['2'], 'second.jpg', { type: 'image/jpeg' }));
+    return transfer;
+  });
+  await target.dispatchEvent('drop', { dataTransfer: tooMany });
+  await expect(form.getByRole('alert')).toHaveText('Choose one bill at a time.');
+  await input.setInputFiles({ name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('Sample') });
+  await expect(form.getByRole('alert')).toHaveText('Choose a JPEG, PNG, WebP or PDF receipt.');
+  await expect(target.getByText('lunch.pdf')).toBeVisible();
+  await form.getByRole('button', { name: 'Clear file' }).click();
+  await expect(form.getByRole('alert')).toHaveCount(0);
+  await data.dispose();
+  await tooMany.dispose();
+});

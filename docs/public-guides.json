@@ -71,7 +71,7 @@
             "If you have a bill, FinBuddy can read it on your device. You can also enter just the amount and category."
           ],
           "steps": [
-            "Choose Add expense → Scan a bill. Pick a clear JPEG, PNG, WebP or PDF up to 5 MB. For manual entry, type the rupee amount and choose a category.",
+            "Open Add expense and tap Choose file in the Scan a bill row. On a computer you can also drop the bill onto the row. Pick a clear JPEG, PNG, WebP or PDF up to 5 MB. To enter an expense by hand, type the rupee amount and choose a category.",
             "Review the amount paid, bill date, shop name, category and app. The scanner reads English text; on a longer PDF it checks the first two pages and the last. If the total is unclear, enter the amount you actually paid. Turn off Attach this bill when saving to keep just the reviewed expense.",
             "Under More details, choose App or payment method. If yours is missing, choose Add a new app, type the name, then Save expense. The name appears in your list next time. Open Expenses and select the bill’s date range to find the saved entry."
           ],
@@ -86,8 +86,14 @@
           "title": "Correct an expense or manage a receipt",
           "steps": [
             "Open Expenses. Choose a date range that includes the entry and search by a term you remember.",
-            "Open the row’s edit action. Correct the amount, date, category, or description. Choose Scan a bill or Replace receipt at the top. Clear file discards a newly selected file; Remove receipt removes an existing attachment when you save.",
+            "Open the row’s edit action to correct the amount, date, category or description. Choose file adds a bill. You’ll see the filename, size and a thumbnail for photos. Use Change file to pick another bill.",
+            "Clear file discards your new selection. Choose Remove receipt to mark a previously saved attachment for removal. Keep existing receipt undoes that choice before saving.",
             "Choose Save changes. If you changed the date, use the new date range to confirm the corrected row."
+          ],
+          "figure": [
+            "receipt-picker.jpg",
+            "Add expense dialog with the Scan a bill row above Amount and a Choose file button on the right",
+            "Tap anywhere in the receipt row to choose a file. On desktop you can also drag a bill onto it."
           ],
           "note": "Check whether an expense is linked to a bill before deleting it. Deleting a linked expense can make the bill show as due again."
         },
@@ -1016,6 +1022,15 @@
         }
       ],
       "releases": [
+        {
+          "version": "3.6.1",
+          "status": "Expenses · December 2026",
+          "title": "A new receipt picker",
+          "summary": "Tap the receipt row on your phone or drop a bill onto it on your computer. Check the photo thumbnail or PDF filename and use Change file to pick a different bill.",
+          "links": [
+            ["Choose or replace a receipt", "product.html#manage-expenses-and-receipts"]
+          ]
+        },
         {
           "version": "3.6.0",
           "status": "Expenses · December 2026",
