@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
-import { CalendarDays, Check, ChevronDown, Paperclip, ReceiptText } from '@/components/brand/Icons';
+import { CalendarDays, Check, ChevronDown, ReceiptText } from '@/components/brand/Icons';
 import { ItemIcon } from '@/components/brand/ItemIcon';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import type { ExpenseUpdate } from '@/lib/firebase';
 import { appKey, appName, expensePlatforms, maxAppLength } from '../../../api/shared/expense-apps';
-import { validateReceiptFile } from './receipt-file';
+import { ReceiptPicker } from './ReceiptPicker';
 import { useReceiptScan } from './use-receipt-scan';
 import type { ExpenseExample, ReceiptFields } from './receipt-suggestions';
 import { localDate } from '@/lib/finance-period';
@@ -152,18 +152,12 @@ export function ExpenseEditor({
     }
   }
 
-  function changeReceipt(next: File | undefined) {
-    if (!next) return;
-    try {
-      validateReceiptFile(next);
-      setFile(next);
-      setAttachBill(true);
-      setExpanded(true);
-      setError('');
-      void reader.scan(next, [...categoryNames], platforms, history);
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Choose an image or PDF up to 5 MB.');
-    }
+  function changeReceipt(next: File) {
+    setFile(next);
+    setAttachBill(true);
+    setExpanded(true);
+    setError('');
+    void reader.scan(next, [...categoryNames], platforms, history);
   }
 
   return (
@@ -186,20 +180,15 @@ export function ExpenseEditor({
           <DialogDescription>{expense ? 'Update the details for this entry.' : demo ? 'Try a bill. Demo expenses last until you reload.' : 'Scan a bill or enter the amount yourself.'}</DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="m3-expense-form" noValidate>
-          <div className="m3-receipt-field m3-scan-receipt">
-            <label className="m3-field">
-              <span><Paperclip size={16} /> {existingReceipt ? 'Replace receipt' : 'Scan a bill'}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby={id + '-file-help'} disabled={saving} onChange={(event) => { changeReceipt(event.target.files?.[0]); event.target.value = ''; }} />
-            </label>
-            <small id={id + '-file-help'}>Photo or PDF · up to 5 MB · read on your device</small>
-            {(file || existingReceipt) && <div className="m3-receipt-file">
-              <span>{file?.name || expense?.receiptFileName || 'Attached receipt'}</span>
-              <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => { if (file) { reader.reset(); setFile(null); } else setRemoveReceipt(true); }}>{file ? 'Clear file' : 'Remove receipt'}</Button>
-            </div>}
-            {file && userId && <label className="m3-attach-choice"><input type="checkbox" checked={attachBill} disabled={saving} onChange={(event) => setAttachBill(event.target.checked)} /> Attach this bill when saving</label>}
+          <div className="m3-receipt-field">
+            <ReceiptPicker
+              file={file} savedName={existingReceipt ? expense?.receiptFileName || 'Attached receipt' : undefined}
+              disabled={saving} reading={reader.busy} status={reader.status} onSelect={changeReceipt}
+              attachment={file && userId ? { checked: attachBill, onChange: setAttachBill } : undefined}
+              onClear={() => { if (file) { reader.reset(); setFile(null); } else setRemoveReceipt(true); }}
+              onSkip={() => reader.reset('Reading stopped. You can enter the expense below.')}
+            />
             {removeReceipt && !file && <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setRemoveReceipt(false)}>Keep existing receipt</Button>}
-            <span role="status" aria-live="polite">{reader.status}</span>
-            {reader.busy && <Button type="button" variant="ghost" size="sm" onClick={() => reader.reset('Reading stopped. You can enter the expense below.')}>Enter manually</Button>}
           </div>
           <label className="m3-field m3-amount-field">
             <span>Amount</span>

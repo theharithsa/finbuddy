@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.6.1] - 2026-12-11
+
+- Tap the receipt row or drop a bill onto it on desktop. See a local photo thumbnail or PDF filename, change the file, and correct an invalid selection without losing the bill already chosen.
+
 ## [3.6.0] - 2026-12-10
 
 - Scan a receipt photo or PDF in Add expense. Review the rupee total, date, merchant, category and app before saving.
