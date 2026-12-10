@@ -1,5 +1,7 @@
 # API continuation
 
+[Expense apps (#234)](https://github.com/theharithsa/finbuddy/issues/234) uses the existing expense `app` field. A new name on create or update appears in that owner’s `GET /catalog` platforms. Validate read-only token access, other-account exclusion and idempotent retries in the emulators.
+
 Current architecture correction, [#184](https://github.com/theharithsa/finbuddy/issues/184), supersedes the two-project plan below. Both branches deploy to `finbuddy-2025`, Hosting targets `prod` and `preprod`, with `prod/data` and `preprod/data` roots and environment-bound backend/token/receipt paths. FinVision is explicitly preserved. Follow [consolidation](../../docs/firebase-consolidation.md) and current issue evidence; historical deployments below are not acceptance of this migration. The owner authorised the configured India CS MCP credential for the production ingest secret; do not treat a new credential as a prerequisite.
 
 

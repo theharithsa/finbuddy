@@ -68,12 +68,12 @@
           "id": "log-your-first-expense",
           "title": "Log and find an expense",
           "paragraphs": [
-            "Start with the amount and category. Add details when they help you recognise or find the purchase later."
+            "If you have a bill, FinBuddy can read it on your device. You can also enter just the amount and category."
           ],
           "steps": [
-            "Choose Add expense. Enter an amount such as ₹450 and pick a category.",
-            "Check the date. Add a description such as Saturday groceries. Add a person, platform, or receipt when useful.",
-            "Save the expense. Open Expenses, check the date range and search for Saturday groceries to find the entry or open it for editing."
+            "Choose Add expense → Scan a bill. Pick a clear JPEG, PNG, WebP or PDF up to 5 MB. For manual entry, type the rupee amount and choose a category.",
+            "Review the amount paid, bill date, shop name, category and app. The scanner reads English text; on a longer PDF it checks the first two pages and the last. If the total is unclear, enter the amount you actually paid. Turn off Attach this bill when saving to keep just the reviewed expense.",
+            "Under More details, choose App or payment method. If yours is missing, choose Add a new app, type the name, then Save expense. The name appears in your list next time. Open Expenses and select the bill’s date range to find the saved entry."
           ],
           "figure": [
             "expenses.jpg",
@@ -86,7 +86,7 @@
           "title": "Correct an expense or manage a receipt",
           "steps": [
             "Open Expenses. Choose a date range that includes the entry and search by a term you remember.",
-            "Open the row’s edit action. Correct the amount, date, category, or description. Expand the extra details to add a receipt or choose Remove receipt if it is already attached.",
+            "Open the row’s edit action. Correct the amount, date, category, or description. Choose Scan a bill or Replace receipt at the top. Clear file discards a newly selected file; Remove receipt removes an existing attachment when you save.",
             "Choose Save changes. If you changed the date, use the new date range to confirm the corrected row."
           ],
           "note": "Check whether an expense is linked to a bill before deleting it. Deleting a linked expense can make the bill show as due again."
@@ -366,7 +366,7 @@
             ],
             [
               "Attach a receipt in the app",
-              "Expense editor → Cloud Storage for the file → expense metadata in Firestore."
+              "The browser extracts PDF text or reads the image using the locally hosted English OCR model. When you save, Cloud Storage holds the receipt and Firestore holds the reviewed expense. Custom app names are stored under the signed-in owner’s expenseApps collection and returned by GET /catalog."
             ],
             [
               "Read an expense through the API",
@@ -1017,6 +1017,16 @@
       ],
       "releases": [
         {
+          "version": "3.6.0",
+          "status": "Expenses · December 2026",
+          "title": "Read a bill and remember your payment apps",
+          "summary": "Choose a photo or PDF in Add expense, check the suggested total, date, category and shop, then save. Add a new payment app in the same form. You can try scanning in the demo without uploading a receipt.",
+          "links": [
+            ["Scan your first bill", "product.html#log-your-first-expense"],
+            ["How FinBuddy handles receipts", "privacy-policy.html#what-we-use"]
+          ]
+        },
+        {
           "version": "3.5.2",
           "status": "Maintenance · December 2026",
           "title": "Category and budget dividers, and a test runner update",
@@ -1562,7 +1572,7 @@
             ],
             [
               "Household records",
-              "The amounts, dates, descriptions, people labels and categories you enter support your ledger, bills, budgets and summaries."
+              "The amounts, dates, descriptions, people labels, categories and app names you enter support your ledger, bills, budgets and summaries. A custom payment app is remembered privately for your account."
             ],
             [
               "Savings and FinVision",
@@ -1570,7 +1580,7 @@
             ],
             [
               "Receipt files",
-              "Files you choose to attach are stored so you can reopen them with the expense. Include only the information you need."
+              "Bill text is read on your device. Suggestions can use your earlier expense labels. When you save a signed-in expense with Attach this bill when saving selected, FinBuddy uploads the receipt to your account. The extracted transcript is discarded. In the demo, bills stay on your device and entries clear on reload."
             ],
             [
               "Developer tokens",

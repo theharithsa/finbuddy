@@ -35,7 +35,7 @@ export const operations: Operation[] = [
   ...planningOperations,
   { id: 'health', method: 'GET', path: '/health', tag: 'Service', summary: 'Check API availability', access: 'public', response: z.object({ status: z.literal('ok') }) },
   { id: 'profile', method: 'GET', path: '/profile', tag: 'Account', summary: 'Get the current account', access: 'read', response: profileOutput },
-  { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get built-in categories, platforms and people', access: 'read', response: catalogOutput },
+  { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get categories, built-in and saved expense apps, and people', access: 'read', response: catalogOutput },
   { id: 'summary', method: 'GET', path: '/summary', tag: 'Account', summary: 'Get an INR monthly summary in paise', access: 'read', response: summaryOutput, parameters: [{ name: 'month', in: 'query', schema: month }] },
   ...Object.entries(resources).flatMap(([name, entry]) => crud(name, entry)),
   { id: 'list-payments', method: 'GET', path: '/bill-payments', tag: 'Bills', summary: 'List ledger links for recorded bill payments', access: 'read', response: page(paymentOutput), parameters: [limit, cursor] },

@@ -5,13 +5,13 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { onRequest, type Request, type Response } from 'firebase-functions/v2/https';
 import { BillPaymentError } from '../shared/household';
-import { DEFAULT_CATEGORIES, DEFAULT_INDIAN_APPS, getDefaultPeople } from '../shared/catalog';
+import { DEFAULT_CATEGORIES, getDefaultPeople } from '../shared/catalog';
 import { documentId, pageQuery, paymentInput, resources, tokenCreate, tokenInfo, type ResourceName } from './contracts';
 import { ApiError, requestData } from './errors';
 import { backendTelemetryEnabled, environment, isPreProduction, runtimeServiceAccount, telemetryAuthorization, target } from './deployment';
 import { finbuddyExpenseAudit } from './expense-events';
 import { idempotencyKey, monthQuery, openApi, operations, type Operation } from './openapi';
-import { changeRecord, createRecord, getReceiptPath, getRecord, getSummary, indiaToday, listRecords, receiptBucket, recordPayment } from './records';
+import { changeRecord, createRecord, getExpensePlatforms, getReceiptPath, getRecord, getSummary, indiaToday, listRecords, receiptBucket, recordPayment } from './records';
 import { serveSwagger } from './swagger';
 import { observe, reportFailure } from './telemetry';
 import { authenticate, bearer, createToken, listTokens, requireRecentSignIn, revokeToken, sessionUser } from './tokens';
@@ -110,7 +110,7 @@ async function dispatch(operation: Operation, request: Request, response: Respon
     case 'catalog':
       return jsonReply(response, 200, {
         categories: DEFAULT_CATEGORIES.map(({ name }) => name),
-        platforms: DEFAULT_INDIAN_APPS.map(({ name, category }) => ({ name, category })),
+        platforms: await getExpensePlatforms(db, user.uid),
         people: getDefaultPeople().map(({ id, name, relationship }) => ({ id, name, relationship })),
       });
     case 'summary': {

@@ -1,5 +1,7 @@
 # Firebase data continuation
 
+[Custom expense apps (#234)](https://github.com/theharithsa/finbuddy/issues/234) stores names under `{env}/data/users/{uid}/expenseApps`. The web and REST writers save the expense and custom name atomically. Check owner isolation and reuse after deleting an expense. Receipt files use `{env}/receipts/{uid}/`.
+
 Current architecture correction, [#184](https://github.com/theharithsa/finbuddy/issues/184), supersedes the two-project plan below. Both branches deploy to `finbuddy-2025`, Hosting targets `prod` and `preprod`, with `prod/data` and `preprod/data` roots and environment-bound backend/token/receipt paths. FinVision is explicitly preserved. Follow [consolidation](../../docs/firebase-consolidation.md) and current issue evidence; historical deployments below are not acceptance of this migration. The owner authorised the configured India CS MCP credential for the production ingest secret; do not treat a new credential as a prerequisite.
 
 
