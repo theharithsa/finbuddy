@@ -138,8 +138,9 @@ export function ExpenseEditor({
         ...(expense?.receiptUrl && !receiptUrl && { _removeReceipt: true }),
       });
       uploadedPath = undefined;
-      if (userId && expense?.receiptUrl && expense.receiptUrl !== receiptUrl) {
-        void import('@/lib/firebase').then(({ deleteOwnedReceipt }) => deleteOwnedReceipt(userId, expense.receiptUrl)).catch(() => undefined);
+      const replacedReceipt = expense?.receiptUrl;
+      if (userId && replacedReceipt && replacedReceipt !== receiptUrl) {
+        void import('@/lib/firebase').then(({ deleteOwnedReceipt }) => deleteOwnedReceipt(userId, replacedReceipt)).catch(() => undefined);
       }
       onClose();
     } catch {

@@ -43,6 +43,7 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
         return worker;
       }), signal);
     }
+    if (!ocr) throw new Error('Receipt reader is unavailable');
     const { data } = await abortable(ocr.recognize(canvas), signal);
     return data.text;
   };

@@ -43,7 +43,7 @@ function receiptTotal(lines: string[]): string | undefined {
     // Only a standalone INR amount may follow the label, never a quantity, tax breakdown or reference number.
     const match = /^(?:(?:₹|rs\.?|inr)\s*)?(\d{1,9}|\d{1,3}(?:(?:,\d{2})*,\d{3}|(?:,\d{3})+))(?:\.(\d{1,2}))?(?:\s*(?:\/-|inr|rs\.?|₹))?$/i.exec(amount.trim());
     if (!match) continue;
-    const value = Number(match[1].replaceAll(',', '') + '.' + (match[2] || '0'));
+    const value = Number(match[1].replace(/,/g, '') + '.' + (match[2] || '0'));
     if (value <= 0 || !Number.isSafeInteger(Math.round(value * 100))) continue;
     const rank = /paid|payable|grand|final/i.test(label[0]) ? 2 : 1;
     const group = candidates.get(rank) ?? new Set<string>();
