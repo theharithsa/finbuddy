@@ -1,3 +1,4 @@
+import { profileWalkthrough } from '../tests/browser/profile-walkthrough.ts';
 import { syntheticDeliveryBill } from '../tests/browser/receipt-fixtures.ts';
 import { checkLibraryTabs } from '../tests/browser/library-tabs.ts';
 import { dataRoot, deploymentTargets, firebaseProject } from '../api/shared/environment.ts';
@@ -24,6 +25,10 @@ try {
   passed.push(...await live.exerciseApi(fixture, scenario => { currentCase = `hosted-api/${scenario}`; }));
   currentCase = 'hosted-planning-transfer';
   passed.push(...await live.exercisePlanning(fixture));
+  if (namespace === 'preprod') {
+    currentCase = 'shared-profile-collaboration';
+    passed.push(...await live.exerciseSharedProfiles(fixture));
+  }
   currentCase = 'shared-project-environment-boundary';
   passed.push(...await live.exerciseNamespaceBoundary(fixture, process.env.FINBUDDY_LIVE_API_KEY));
 
@@ -184,6 +189,20 @@ try {
       assert.ok(rumRequests.length > 0, 'Configured RUM did not load after opt-in');
       await expect.poll(() => page.evaluate(() => typeof (window as Window & { dtrum?: { enterAction?: unknown } }).dtrum?.enterAction), { timeout: 30_000 }).toBe('function');
       passed.push(`browser-${width}-rum-opt-in`);
+      if (namespace === 'preprod') {
+        currentCase = 'shared-profile-browser-' + width;
+        const teammate = await browser.newContext({ viewport: {width, height:900} });
+        try {
+          const guest = await teammate.newPage();
+          await guest.goto(fixture.origin + '/signin');
+          await guest.getByLabel('Email', {exact:true}).fill(fixture.accounts[1].email);
+          await guest.getByLabel('Password', {exact:true}).fill(fixture.accounts[1].password);
+          await guest.getByRole('button', {name:'Sign in', exact:true}).click();
+          await expect(guest.getByRole('heading', {name:'Your money, in view.',exact:true})).toBeVisible();
+          await profileWalkthrough(page,guest,fixture.accounts[1].email,'Release studio '+width);
+          passed.push(currentCase);
+        } finally { await teammate.close(); }
+      }
       await nav.getByRole('button', { name: 'More', exact: true }).click();
       await page.getByRole('button', { name: 'Sign out', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Welcome to FinBuddy', exact: true })).toBeVisible();

@@ -1,3 +1,4 @@
+import { exerciseProfiles } from './profile-journey';
 import { adoptionInput, planSchema, previewSchema } from '../shared/planning';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -19,7 +20,7 @@ if (![firestoreHost, authHost, storageHost].every((host) => host && /^(127\.0\.0
 const app = initializeApp({ projectId: project, storageBucket: `${project}.appspot.com` });
 const db = getFirestore(app);
 
-async function account(claims?: Record<string, unknown>) {
+async function account(claims?: Record<string, unknown>, verify = false) {
   const email = `${randomUUID()}@example.test`;
   const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -27,14 +28,15 @@ async function account(claims?: Record<string, unknown>) {
   });
   assert.equal(response.status, 200);
   const result = await response.json() as { idToken: string; localId: string };
-  if (!claims) return result;
-  await getAuth(app).setCustomUserClaims(result.localId, claims);
+  if (!claims && !verify) return { ...result, email };
+  if (verify) await getAuth(app).updateUser(result.localId, {emailVerified:true});
+  if (claims) await getAuth(app).setCustomUserClaims(result.localId, claims);
   const signed = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo-key`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: 'synthetic-account-only', returnSecureToken: true }),
   });
   assert.equal(signed.status, 200);
-  return await signed.json() as { idToken: string; localId: string };
+  return {...await signed.json() as { idToken: string; localId: string }, email};
 }
 
 function api(path: string, token?: string, method = 'GET', data?: unknown, key?: string, revision?: string) {
@@ -56,6 +58,12 @@ async function mint(session: string, access: 'read' | 'read-write', days: 7 | nu
   assert.match(response.headers.get('cache-control') ?? '', /no-store/);
   return tokenCreated.parse(await response.json());
 }
+
+test('shared profiles keep receipts, quotas and permissions isolated across accounts', async () => {
+  const [a,b] = await Promise.all([account(undefined,true),account(undefined,true)]);
+  const person = (user:typeof a) => ({uid:user.localId,email:user.email,session:user.idToken});
+  await exerciseProfiles(base,person(a),person(b));
+});
 
 const expense = { amount: 125.99, category: 'Food & Dining', description: 'Synthetic expense', date: '2026-01-12' };
 
@@ -89,6 +97,12 @@ test('shared-project rules separate prod/preprod and synthetic account permissio
     assert.equal((await read(paths[1], other.idToken)).status, 403);
     assert.equal((await read(paths[2], prod.idToken)).status, 403);
     assert.equal((await read(paths[1])).status, 403);
+    const profileId = randomUUID();
+    for (const area of ['profiles/'+profileId, 'profiles/'+profileId+'/members/'+prod.localId,
+      'profileAccounts/'+prod.localId, 'profileInvites/'+randomUUID(), 'finbuddyProfileTokens/'+randomUUID()]) {
+      assert.equal((await read('prod/data/'+area,prod.idToken)).status,403);
+      assert.equal((await read('preprod/data/'+area,preprod.idToken)).status,403);
+    }
     await db.doc(visionProfile).set({ linkedAccountIds: [partner.localId, preprod.localId] });
     await db.doc(visionCode).set({ uid: prod.localId, note: 'Synthetic FinVision fixture' });
     assert.equal((await read(visionProfile, prod.idToken)).status, 200);
@@ -107,6 +121,10 @@ test('shared-project rules separate prod/preprod and synthetic account permissio
     const storage = (path: string, token: string) => fetch(
       `http://127.0.0.1:9199/v0/b/${bucket.name}/o/${encodeURIComponent(path)}?alt=media`,
       { headers: { Authorization: `Firebase ${token}` } });
+    const sharedFile = 'prod/profileReceipts/' + profileId + '/' + randomUUID();
+    await bucket.file(sharedFile).save('Synthetic profile receipt');
+    try { assert.equal((await storage(sharedFile,prod.idToken)).status,403); }
+    finally { await bucket.file(sharedFile).delete({ignoreNotFound:true}); }
     assert.equal((await storage(testFile, preprod.idToken)).status, 200);
     assert.equal((await storage(prodFile, preprod.idToken)).status, 403);
     assert.equal((await storage(testFile, prod.idToken)).status, 403);

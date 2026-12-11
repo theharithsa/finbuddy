@@ -4,6 +4,12 @@ Open **More → Settings → Developer Options** in the signed-in workspace. Gen
 
 The [read-only MCP pilot scope](mcp-scope.md) maps the planned desktop tools to the current REST operations.
 
+## Shared profiles
+
+Open the profile you want to automate before generating a token. Developer Options displays its ID. For a monthly export, use `GET /api/v1/profiles/{profileId}/expenses` and follow `nextCursor`. A read/write token can create an expense at the same path with an `Idempotency-Key`. Swagger documents the optional JPEG, PNG, WebP or PDF attachment (5 MB maximum). Use the expense’s `/receipt` route with your token to read the file.
+
+An account session manages profiles, invitations, members and archives. A member’s token follows their current tool permissions and role. Removal and archiving end its access, including after a subsequent invitation. Personal tokens continue to use the original paths. Shared FinVision starts empty and its API requires explicit planning access.
+
 ## Endpoints
 
 All routes use `/api/v1`. Swagger is at `/api/v1/docs` and the machine-readable OpenAPI 3.1 document is at `/api/v1/openapi.json`.

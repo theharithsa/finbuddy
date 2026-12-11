@@ -36,7 +36,7 @@ const displayDate = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium' });
 function accessLabel(access: Token['access']) { return access === 'read' ? 'Read only' : 'Read and write'; }
 function message(error: unknown) { return error instanceof Error && !(error instanceof z.ZodError) ? error.message : 'Try again in a moment.'; }
 
-export function DeveloperOptions({ user }: { user: User }) {
+export function DeveloperOptions({ user, profile }: { user: User; profile?: import('../../../api/shared/profiles').Profile }) {
   const [tokens, setTokens] = useState<Token[]>([]);
   const [revealed, setRevealed] = useState<string>();
   const [error, setError] = useState('');
@@ -51,14 +51,14 @@ export function DeveloperOptions({ user }: { user: User }) {
   useEffect(() => {
     const request = new AbortController();
     tokenRequest(user, '', { signal: request.signal }).then((value) => {
-      if (!request.signal.aborted) setTokens(tokenList.parse(value));
+      if (!request.signal.aborted) setTokens(tokenList.parse(value).filter(t=>t.profileId===profile?.id));
     }).catch((cause: unknown) => {
       if (!request.signal.aborted) setError(message(cause));
     }).finally(() => {
       if (!request.signal.aborted) setLoading(false);
     });
     return () => request.abort();
-  }, [user]);
+  }, [user, profile?.id]);
 
   async function run(action: () => Promise<void>) {
     if (lock.current) return;
@@ -81,6 +81,7 @@ export function DeveloperOptions({ user }: { user: User }) {
     const fields = new FormData(event.currentTarget);
     const expiry = fields.get('days');
     const data = tokenCreate.safeParse({
+      ...(profile && { profileId: profile.id }),
       ...(fields.get('planning') === 'on' && { planning: true }), name: fields.get('name'), access: fields.get('access'), days: expiry === 'never' ? null : Number(expiry),
     });
     if (!data.success) { setError('Enter a name and choose the token access and expiry.'); return; }
@@ -100,7 +101,7 @@ export function DeveloperOptions({ user }: { user: User }) {
     void run(async () => {
       await tokenRequest(user, `/${id}`, { method: 'DELETE' });
       setTokens((current) => current.filter((token) => token.id !== id));
-      if (revealed?.startsWith(`fbp_${id}.`)) setRevealed(undefined);
+      if (revealed?.slice(4,37) === id + '.') setRevealed(undefined);
       setNotice('Token revoked.');
     });
   }
@@ -121,14 +122,15 @@ export function DeveloperOptions({ user }: { user: User }) {
     <section className="m3-panel developer-content" aria-labelledby="developer-heading">
       <div className="settings-section-heading">
         <h2 id="developer-heading">Developer Options</h2>
-        <p>Create a token for a script or integration you trust. Start with read-only access.</p>
+        <p>Tokens created here access {profile?.name ?? 'Personal'}. Start with read-only access.</p>
       </div>
+      {profile && <label className="m3-field"><span>Profile ID for API requests</span><input readOnly value={profile.id} onFocus={event=>event.currentTarget.select()}/></label>}
       <a href="/api/v1/docs" target="_blank" rel="noopener noreferrer">Open Swagger API reference</a>
       <form className="developer-form" ref={form} onSubmit={create}>
         <label className="m3-field"><span>Token name</span><input name="name" placeholder="Monthly expense export" maxLength={60} required /></label>
-        <label className="m3-field"><span>Access</span><select name="access" defaultValue="read"><option value="read">Read only</option><option value="read-write">Read and write</option></select></label>
+        <label className="m3-field"><span>Access</span><select name="access" defaultValue="read"><option value="read">Read only</option><option value="read-write" disabled={profile?.role==='viewer'}>Read and write</option></select></label>
         <label className="m3-field"><span>Expires in</span><select name="days" defaultValue="30"><option value="7">7 days</option><option value="30">30 days</option><option value="90">90 days</option><option value="never">Never expires</option></select></label>
-        <label><input type="checkbox" name="planning" /> Include private FinVision goals and SIPs</label>
+        {(!profile || profile.tools.includes('finvision')) && <label><input type="checkbox" name="planning" /> Include FinVision goals and SIPs</label>}
         <Button type="submit" disabled={busy || loading}>Generate token</Button>
       </form>
       {revealed && (

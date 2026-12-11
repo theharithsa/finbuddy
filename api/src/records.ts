@@ -1,4 +1,4 @@
-import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import { FieldPath, FieldValue, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { UserRecord } from 'firebase-admin/auth';
 import { z } from 'zod';
 import { applyBillPayment, householdPaths, maxPaise } from '../shared/household';
@@ -6,6 +6,8 @@ import { hasControlCharacters, paymentInput, paymentOutput, resource, resourceOu
 import { ApiError, requestData } from './errors';
 import { customApp, expenseAppsCollection, expensePlatforms } from '../shared/expense-apps';
 import { digest } from './tokens';
+import { financeRoot, recheckWrite, type FinancialScope } from './financial-scope';
+import { discardReceipt, sharedReceiptPath, type PreparedReceipt } from './profile-receipts';
 
 import { storageBucket, dataNamespace, environment } from './deployment';
 
@@ -30,16 +32,16 @@ export function receiptPath(uid: string, value: unknown): string | undefined {
   return undefined;
 }
 
-function ownerCollection(db: Firestore, uid: string, collection: string) {
-  return db.collection(`${dataNamespace}/users`).doc(uid).collection(collection);
+function ownerCollection(db: Firestore, uid: FinancialScope, collection: string) {
+  return financeRoot(db, uid).collection(collection);
 }
 
-export async function getExpensePlatforms(db: Firestore, uid: string) {
+export async function getExpensePlatforms(db: Firestore, uid: FinancialScope) {
   const snapshot = await ownerCollection(db, uid, expenseAppsCollection).get();
   return expensePlatforms(snapshot.docs.map((item) => item.get('name')));
 }
 
-function rememberApp(tx: Transaction, db: Firestore, uid: string, resourceName: ResourceName, value: unknown) {
+function rememberApp(tx: Transaction, db: Firestore, uid: FinancialScope, resourceName: ResourceName, value: unknown) {
   const item = resourceName === 'expenses' && customApp(value);
   if (item) tx.set(ownerCollection(db, uid, expenseAppsCollection).doc(item.id), { name: item.name });
 }
@@ -51,13 +53,13 @@ function project(schema: z.ZodObject, value: Record<string, unknown>) {
   }));
 }
 
-function output(name: ResourceName, uid: string, id: string, data: DocumentData) {
+function output(name: ResourceName, uid: FinancialScope, id: string, data: DocumentData) {
   return project(resourceOutput(resource(name)), {
-    ...data, id, ...(name === 'expenses' ? { hasReceipt: Boolean(receiptPath(uid, data.receiptUrl)) } : {}),
+    ...data, id, ...(typeof uid === 'string' && name === 'expenses' && {createdBy: undefined, receiptFileName: undefined}), ...(name === 'expenses' ? { hasReceipt: Boolean(typeof uid === 'string' ? receiptPath(uid, data.receiptUrl) : sharedReceiptPath(uid.view.id, data.receiptId)) } : {}),
   });
 }
 
-export async function listRecords(db: Firestore, uid: string, name: ResourceName | 'bill-payments', limit: number, cursor?: string) {
+export async function listRecords(db: Firestore, uid: FinancialScope, name: ResourceName | 'bill-payments', limit: number, cursor?: string) {
   const collection = name === 'bill-payments' ? householdPaths.payments : resource(name).collection;
   const ordered = ownerCollection(db, uid, collection).orderBy(FieldPath.documentId());
   const snapshot = await (cursor ? ordered.startAfter(cursor) : ordered).limit(limit + 1).get();
@@ -71,7 +73,7 @@ export async function listRecords(db: Firestore, uid: string, name: ResourceName
 }
 
 function recordMissing() { return new ApiError(404, 'not_found', 'That record was not found.'); }
-export async function getRecord(db: Firestore, uid: string, name: ResourceName, id: string) {
+export async function getRecord(db: Firestore, uid: FinancialScope, name: ResourceName, id: string) {
   const data = (await ownerCollection(db, uid, resource(name).collection).doc(id).get()).data();
   if (!data) throw recordMissing();
   return output(name, uid, id, data);
@@ -105,14 +107,15 @@ function defaults(user: UserRecord, name: ResourceName, input: Record<string, un
   return {};
 }
 
-export async function createRecord(db: Firestore, user: UserRecord, name: ResourceName, body: unknown, key: string) {
+export async function createRecord(db: Firestore, user: UserRecord, name: ResourceName, body: unknown, key: string, uid: FinancialScope = user.uid, receipt?: PreparedReceipt) {
   const input = requestData(resource(name).write, body);
-  const uid = user.uid;
-  const fingerprint = digest(JSON.stringify(input));
-  const operation = db.collection(`${dataNamespace}/finbuddyDeveloper`).doc(uid).collection('creates').doc(digest(`${name}\0${key}`));
+  const fingerprint = digest(JSON.stringify(receipt ? [input, receipt.name, receipt.fingerprint] : input));
+  const journal = typeof uid === 'string' ? db.collection(dataNamespace + '/finbuddyDeveloper').doc(uid) : financeRoot(db, uid);
+  const operation = journal.collection('creates').doc(digest([name, ...(typeof uid === 'string' ? [] : [user.uid]), key].join('\0')));
   const records = ownerCollection(db, uid, resource(name).collection);
   const record = records.doc();
   return db.runTransaction(async (tx) => {
+    await recheckWrite(db, uid, tx);
     const previous = (await tx.get(operation)).data();
     if (previous) {
       if (previous.fingerprint !== fingerprint) throw new ApiError(409, 'idempotency_conflict', 'That key was used with different data.');
@@ -122,7 +125,10 @@ export async function createRecord(db: Firestore, user: UserRecord, name: Resour
       return { data: output(name, uid, previousRecord.id, data), created: false };
     }
     validateDates(name, input);
-    const data = { ...defaults(user, name, input), ...input };
+    const data = { ...defaults(user, name, input), ...input,
+      ...(typeof uid !== 'string' && name === 'expenses' && { createdBy: user.displayName || 'FinBuddy member', createdByUid: user.uid }),
+      ...(receipt && { receiptId: receipt.id, receiptFileName: receipt.name }),
+    };
     tx.create(record, data);
     rememberApp(tx, db, uid, name, input.app);
     tx.create(operation, { recordId: record.id, fingerprint, createdAt: new Date().toISOString() });
@@ -130,17 +136,21 @@ export async function createRecord(db: Firestore, user: UserRecord, name: Resour
   });
 }
 
-export async function changeRecord(db: Firestore, uid: string, name: ResourceName, id: string, change: { body: unknown } | { delete: true }) {
+export async function changeRecord(db: Firestore, uid: FinancialScope, name: ResourceName, id: string, change: { body: unknown } | { delete: true }, receipt?: PreparedReceipt | null) {
   const entry = resource(name);
   const input = 'body' in change ? requestData(entry.write.partial(), change.body) : undefined;
-  if (input && !Object.keys(input).length) throw new ApiError(400, 'invalid_request', 'Provide at least one field.');
+  if (input && !Object.keys(input).length && receipt === undefined) throw new ApiError(400, 'invalid_request', 'Provide at least one field.');
   if (input) validateDates(name, input);
   const ref = ownerCollection(db, uid, entry.collection).doc(id);
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx) => {
+    await recheckWrite(db, uid, tx);
     const data = (await tx.get(ref)).data();
     if (!data) throw recordMissing();
     if (entry.privateOnly && data.isPublic === true) {
       throw new ApiError(409, 'shared_record', 'Manage shared records in the FinBuddy workspace.');
+    }
+    if (typeof uid !== 'string' && data.receiptId && (!input || receipt !== undefined)) {
+      tx.set(financeRoot(db, uid).collection('receiptCleanup').doc(data.receiptId), { queued: true });
     }
     if (!input) {
       if (name === 'expenses' && data.receiptUrl) {
@@ -150,29 +160,43 @@ export async function changeRecord(db: Firestore, uid: string, name: ResourceNam
       return;
     }
     const updates = name === 'budget-templates' ? { ...input, ...templateTotal(input) } : input;
-    tx.update(ref, updates);
+    const attachment = receipt ? { receiptId: receipt.id, receiptFileName: receipt.name } : receipt === null ? { receiptId: FieldValue.delete(), receiptFileName: FieldValue.delete() } : {};
+    tx.update(ref, { ...updates, ...attachment });
     rememberApp(tx, db, uid, name, input.app);
-    return output(name, uid, id, { ...data, ...updates });
+    return output(name, uid, id, { ...data, ...updates, ...attachment });
   });
+  if (typeof uid !== 'string') await Promise.allSettled([cleanupReceipts(db, uid)]);
+  return result;
 }
 
-export function recordPayment(db: Firestore, uid: string, billId: string, input: z.infer<typeof paymentInput>) {
+async function cleanupReceipts(db: Firestore, scope: Exclude<FinancialScope, string>) {
+  const queue = await financeRoot(db, scope).collection('receiptCleanup').limit(5).get();
+  await Promise.allSettled(queue.docs.map(async item => {
+    await discardReceipt(scope.view.id, item.id);
+    await item.ref.delete();
+  }));
+}
+
+export function recordPayment(db: Firestore, uid: FinancialScope, billId: string, input: z.infer<typeof paymentInput>) {
   const bills = ownerCollection(db, uid, householdPaths.bills);
   const payments = ownerCollection(db, uid, householdPaths.payments);
   const expenses = ownerCollection(db, uid, 'expenses');
-  return db.runTransaction((tx) => applyBillPayment({
+  return db.runTransaction(async tx => {
+    await recheckWrite(db, uid, tx);
+    return applyBillPayment({
     readBill: async (id) => (await tx.get(bills.doc(id))).data(),
     readPayment: async (key) => (await tx.get(payments.doc(key))).data(),
     readExpense: async (id) => (await tx.get(expenses.doc(id))).data(),
     linkExpense: (id, key) => { tx.update(expenses.doc(id), { billPaymentKey: key }); },
-    createExpense: (id, expense) => { tx.create(expenses.doc(id), expense); },
+    createExpense: (id, expense) => { tx.create(expenses.doc(id), { ...expense, ...(typeof uid !== 'string' && { createdByUid: uid.actor, createdBy: uid.actorName }) }); },
     setPayment: (key, payment) => { tx.set(payments.doc(key), payment); },
-  }, billId, input.dueDate, input, indiaToday()));
+  }, billId, input.dueDate, input, indiaToday());
+  });
 }
 
-export async function getReceiptPath(db: Firestore, uid: string, id: string) {
+export async function getReceiptPath(db: Firestore, uid: FinancialScope, id: string) {
   const row = await ownerCollection(db, uid, 'expenses').doc(id).get();
-  const path = receiptPath(uid, row.data()?.receiptUrl);
+  const path = typeof uid === 'string' ? receiptPath(uid, row.data()?.receiptUrl) : sharedReceiptPath(uid.view.id, row.get('receiptId'));
   if (!path) throw new ApiError(404, 'receipt_not_found', 'No owner-scoped receipt was found.');
   return path;
 }
@@ -183,7 +207,7 @@ function paise(value: unknown, multiplier = 1): number {
   return amount >= 0 && amount <= maxPaise ? amount : 0;
 }
 
-export async function getSummary(db: Firestore, uid: string, month: string) {
+export async function getSummary(db: Firestore, uid: FinancialScope, month: string) {
   const max = maximumSummaryRows + 1;
   const lastDate = new Date(`${month}-01T00:00:00Z`);
   lastDate.setUTCMonth(lastDate.getUTCMonth() + 1, 0);

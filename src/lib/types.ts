@@ -9,6 +9,8 @@ export interface Expense {
   description: string;
   date: string;
   createdAt: string;
+  createdBy?: string;
+  hasReceipt?: boolean;
   billPaymentKey?: string;
   receiptUrl?: string;
   receiptFileName?: string;

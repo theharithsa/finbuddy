@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { tokenCreated } from '../shared/developer';
 import { catalogOutput, documentId, errorOutput, month, pageQuery, paymentInput, paymentOutput, paymentResult, profileOutput, resourceOutput, resources, summaryOutput, tokenCreate, tokenInfo } from './contracts';
 
+import { profileOperations } from './profile-operations';
 import { planningOperations } from './planning-routes';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -45,6 +46,8 @@ export const operations: Operation[] = [
   { id: 'create-token', method: 'POST', path: '/developer/tokens', tag: 'Developer Options', summary: 'Create and reveal an API token once', access: 'session', request: tokenCreate, response: tokenCreated, status: 201 },
   { id: 'revoke-token', method: 'DELETE', path: '/developer/tokens/{id}', tag: 'Developer Options', summary: 'Revoke a token for the signed-in account', access: 'session', parameters: [{ ...recordId, schema: tokenInfo.shape.id }], status: 204 },
 ];
+operations.push(...profileOperations(operations));
+
 
 function schema(value: z.ZodType) {
   const { $schema: _dialect, ...definition } = z.toJSONSchema(value, { io: 'input', unrepresentable: 'any' });
@@ -70,7 +73,8 @@ export function openApi() {
       operationId: operation.id, tags: [operation.tag], summary: operation.summary,
       ...(operation.access.startsWith('planning-') && { description: 'Requires the owner session or a personal token with explicit planning access and the corresponding read/write level.' }),
       ...(operation.access === 'write' && { description: 'Requires a read/write API token.' }),
-      security: operation.access.startsWith('planning-') ? [{ FirebaseSession: [] }, { FinBuddyToken: [] }] : operation.access === 'public' ? [] : [{ [operation.access === 'session' ? 'FirebaseSession' : 'FinBuddyToken']: [] }],
+      security: operation.id.startsWith('shared-') || operation.access.startsWith('planning-') ? [{ FirebaseSession: [] }, { FinBuddyToken: [] }] : operation.access === 'public' ? [] : [{ [operation.access === 'session' ? 'FirebaseSession' : 'FinBuddyToken']: [] }],
+      ...(operation.id.startsWith('shared-') && { description: 'Requires the selected profile membership, tool permissions and a Firebase session or a token bound to that profile.' }),
       ...(operation.parameters && { parameters: operation.parameters.map((parameter) => ({ ...parameter, schema: schema(parameter.schema) })) }),
       ...(operation.request && { requestBody: { required: true, content: json(operation.request) } }),
       responses: { ...errorResponses, [status]: success, ...(operation.replay && { 200: { ...success, description: 'Existing result for this idempotency key' } }) },

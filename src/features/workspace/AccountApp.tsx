@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { ProfileHub } from '@/features/profiles/ProfileHub';
 import { useWorkspaceNavigation } from './useWorkspaceNavigation';
 import { indiaDate, monthlyCash } from '../../../api/shared/planning';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -34,7 +36,7 @@ const RecurringTemplates = lazy(() => import('@/components/RecurringTemplates').
 const CategoryManager = lazy(() => import('@/components/CategoryManager').then(({ CategoryManager }) => ({ default: CategoryManager })));
 const PeopleManager = lazy(() => import('@/components/PeopleManager').then(({ PeopleManager }) => ({ default: PeopleManager })));
 
-function Workspace({ user }: { user: User }) {
+function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }) {
   const data = useFirestoreData();
   const household = useHouseholdData(user.uid);
   const shortcut = new URLSearchParams(location.search).get('action');
@@ -102,7 +104,7 @@ function Workspace({ user }: { user: User }) {
   return (
     <>
       <WorkspaceShell page={page} mainRef={mainRef} onNavigate={navigate} onAddExpense={() => setAdding(true)}
-        addExpenseDisabled={data.loading || data.error} account={{ name, photoUrl, onSignOut: signOut, signingOut }}>
+        addExpenseDisabled={data.loading || data.error} account={{ name, photoUrl, profileMenu, onSignOut: signOut, signingOut }}>
         {expenseDependentPage && data.error ? <section className="m3-empty" role="alert"><h1>Couldn’t load your workspace</h1><p>Check your connection and try again.</p><Button onClick={() => location.reload()}>Reload workspace</Button></section> :
           expenseDependentPage && data.loading ? <div className="m3-loading" role="status">Loading your workspace…</div> :
           householdPage && household.error ? <section className="m3-empty" role="alert"><h1>Couldn’t load household money</h1><p>Check your connection and try again.</p><Button onClick={household.retry}>Try again</Button></section> :
@@ -159,7 +161,7 @@ function AppContent() {
     }
   }, [user, loading]);
   if (loading) return <div className="m3-loading m3-fullscreen" role="status">Opening FinBuddy…</div>;
-  return user ? <Workspace key={user.uid} user={user} /> : <LoginPage redirectError={redirectError} />;
+  return user ? <ProfileHub key={user.uid} user={user} personal={menu => <Workspace user={user} profileMenu={menu} />} /> : <LoginPage redirectError={redirectError} />;
 }
 
 export default function AccountApp() {

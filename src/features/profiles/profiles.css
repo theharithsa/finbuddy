@@ -1,0 +1,88 @@
+.profile-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 13rem;
+  border: 0;
+  background: transparent;
+  color: var(--m3-on-surface);
+  padding: 0.25rem;
+  border-radius: 1.5rem;
+  font: inherit;
+  cursor: pointer;
+}
+.profile-trigger > span:not([role='img']) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-trigger:focus-visible {
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 3px;
+}
+.profile-menu {
+  min-width: 13rem;
+}
+.profile-counter {
+  padding: 0.45rem 0.5rem;
+  font-size: 0.82rem;
+  color: var(--m3-on-surface-variant);
+}
+.profile-dot {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  flex: none;
+}
+.profile-stack,
+.profile-dialog form {
+  display: grid;
+  gap: 0.8rem;
+}
+.profile-dialog {
+  max-height: 85dvh;
+  overflow: auto;
+}
+.profile-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--m3-outline-variant);
+  border-radius: 0.75rem;
+}
+.profile-tools label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.profile-person {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.profile-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+.profile-summary .m3-panel {
+  display: grid;
+  gap: 0.5rem;
+}
+.profile-summary strong {
+  font-size: 1.4rem;
+}
+.profile-dialog details summary {
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+@media (max-width: 600px) {
+  .profile-trigger {
+    max-width: 8.5rem;
+  }
+  .profile-tools {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
 import { pipeline } from 'node:stream/promises';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth, type UserRecord } from 'firebase-admin/auth';
@@ -14,8 +16,13 @@ import { idempotencyKey, monthQuery, openApi, operations, type Operation } from 
 import { changeRecord, createRecord, getExpensePlatforms, getReceiptPath, getRecord, getSummary, indiaToday, listRecords, receiptBucket, recordPayment } from './records';
 import { serveSwagger } from './swagger';
 import { observe, reportFailure } from './telemetry';
-import { authenticate, bearer, createToken, listTokens, requireRecentSignIn, revokeToken, sessionUser } from './tokens';
+import { isApiToken, authenticatePrincipal, authenticate, bearer, createToken, listTokens, requireRecentSignIn, revokeToken, sessionUser } from './tokens';
 
+import { acceptInvite, accessTo, createProfile, directory, editProfile, invitePerson, permit, profileDoc, profileTeam, revokeInvite, setMember, unavailable } from './profile-access';
+import { grantInput, inviteInput, inviteView, profileId } from '../shared/profiles';
+import { newProfile, resourceTools, updateProfile } from './profile-operations';
+import { discardReceipt, prepareReceipt, receiptInput, type PreparedReceipt } from './profile-receipts';
+import type { FinancialScope, SharedScope } from './financial-scope';
 import { planningDispatch } from './planning-routes';
 
 const app = initializeApp();
@@ -24,18 +31,18 @@ const auth = getAuth(app);
 const spec = openApi();
 const base = '/api/v1';
 
-function matchPath(template: string, path: string): string | undefined {
+function matchPath(template: string, path: string): Record<string,string> | undefined {
   const actual = path.split('/');
   const expected = template.split('/');
   if (expected.length !== actual.length) return;
-  let id = '';
+  const params: Record<string,string> = {};
   for (const [i, part] of expected.entries()) {
-    if (part === '{id}') {
+    if (part === '{id}' || part === '{profileId}') {
       if (!actual[i]) return;
-      id = actual[i];
+      params[part.slice(1,-1)] = actual[i];
     } else if (part !== actual[i]) return;
   }
-  return id;
+  return params;
 }
 
 function decodeId(encoded: string) {
@@ -48,8 +55,8 @@ function decodeId(encoded: string) {
 
 function notFound() { return new ApiError(404, 'not_found', 'That API route was not found.'); }
 
-async function sendReceipt(user: UserRecord, id: string, response: Response) {
-  const path = await getReceiptPath(db, user.uid, id);
+async function sendReceipt(scope: FinancialScope, id: string, response: Response) {
+  const path = await getReceiptPath(db, scope, id);
   const bucket = getStorage(app).bucket(receiptBucket);
   const [metadata] = await bucket.file(path).getMetadata().catch((error: unknown) => {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 404) {
@@ -61,13 +68,16 @@ async function sendReceipt(user: UserRecord, id: string, response: Response) {
   if (!metadata.generation || !Number.isSafeInteger(size) || size < 1 || size > 10 * 1024 * 1024) {
     throw new ApiError(422, 'receipt_size', 'This receipt cannot be downloaded through the API.');
   }
-  response.set('Content-Disposition', 'attachment; filename="finbuddy-receipt"').type('application/octet-stream');
+  const mediaType = typeof scope !== 'string' && /^(image\/(jpeg|png|webp)|application\/pdf)$/.test(metadata.contentType ?? '')
+    ? metadata.contentType! : 'application/octet-stream';
+  response.set('Content-Security-Policy', 'sandbox').set('Cache-Control', 'private, no-store')
+    .set('Content-Disposition', 'attachment; filename="finbuddy-receipt"').type(mediaType);
   await pipeline(bucket.file(path, { generation: metadata.generation }).createReadStream({ decompress: false }), response);
 }
 
-function requestBody(request: Request): unknown {
+function requestBody(request: Request, maxBytes = 32 * 1024): unknown {
   if (!request.is('application/json')) throw new ApiError(415, 'unsupported_media_type', 'Send application/json.');
-  if (request.rawBody.length > 32 * 1024) throw new ApiError(413, 'body_too_large', 'JSON bodies are limited to 32 KiB.');
+  if (request.rawBody.length > maxBytes) throw new ApiError(413, 'body_too_large', 'This request exceeds the size limit.');
   return request.body;
 }
 
@@ -76,13 +86,51 @@ function queryPage(request: Request) {
   return { limit: limit ? Number(limit) : 50, cursor };
 }
 
-async function dispatch(operation: Operation, request: Request, response: Response, id: string) {
+async function dispatch(operation: Operation, request: Request, response: Response, params: Record<string,string>) {
+  const id = params.id ? decodeId(params.id) : '';
+  const selected = params.profileId ? requestData(profileId, params.profileId) : '';
   if (operation.access === 'public') {
     return jsonReply(response, 200, { status: 'ok' });
   }
   const token = bearer(request.get('Authorization'));
+  if (operation.id.startsWith('profiles-')) {
+    const session = await sessionUser(auth, token);
+    const body = operation.request ? requestBody(request) : undefined;
+    switch (operation.id) {
+      case 'profiles-list': return jsonReply(response, 200, await directory(db, session));
+      case 'profiles-create': {
+        const { id: newId, ...input } = requestData(newProfile, body);
+        return jsonReply(response, 201, await createProfile(db, session.uid, input, newId ?? randomUUID()));
+      }
+      case 'profiles-update': return jsonReply(response, 200, await editProfile(db,session.uid,selected,requestData(updateProfile, body)));
+      case 'profiles-team': return jsonReply(response, 200, await profileTeam(db,session.uid,selected));
+      case 'profiles-invite': return jsonReply(response, 201, inviteView.parse(await invitePerson(db,session,selected,requestData(inviteInput,body))));
+      case 'profiles-accept': return jsonReply(response, 200, await acceptInvite(db,session,requestData(profileId,id)));
+      case 'profiles-cancel': await revokeInvite(db,session.uid,selected,id); break;
+      case 'profiles-member-edit': await setMember(db,session.uid,selected,id,requestData(grantInput,body)); break;
+      case 'profiles-member-remove': await setMember(db,session.uid,selected,id); break;
+      default: throw notFound();
+    }
+    return jsonReply(response, 204, undefined);
+  }
+  if (operation.id.startsWith('shared-')) {
+    const original = operations.find(op => op.id === operation.id.slice(7));
+    if (!original) throw notFound();
+    const write = operation.method !== 'GET';
+    const plan = original.id.startsWith('planning-');
+    const principal = isApiToken(token) ? await authenticatePrincipal(db,auth,token,write,plan,selected) : undefined;
+    const session = principal ? undefined : await sessionUser(auth,token);
+    const actor = principal?.user ?? await auth.getUser(session!.uid);
+    const access = await accessTo(db,selected,actor.uid);
+    if (principal && principal.membershipKey !== access.key) throw unavailable();
+    const required = resourceTools(original);
+    permit(access.view,required,write);
+    const scope: SharedScope = { ...access, actor: actor.uid, actorName: actor.displayName || 'FinBuddy member', required };
+    if (plan) return jsonReply(response,200,await planningDispatch(db,scope,original,id,request.get('If-Match'),request.query,original.request ? requestBody(request) : undefined));
+    return financeDispatch(original,request,response,id,actor,scope);
+  }
   if (operation.id.startsWith('planning-')) {
-    const principal = operation.access === 'session' || !token.startsWith('fbp_')
+    const principal = operation.access === 'session' || !isApiToken(token)
       ? await sessionUser(auth, token)
       : await authenticate(db, auth, token, operation.access === 'planning-write', true);
     const body = operation.request ? requestBody(request) : undefined;
@@ -104,50 +152,79 @@ async function dispatch(operation: Operation, request: Request, response: Respon
   }
 
   const user = await authenticate(db, auth, token, operation.access === 'write');
+  return financeDispatch(operation, request, response, id, user, user.uid);
+}
+
+async function financeDispatch(operation: Operation, request: Request, response: Response, id: string, user: UserRecord, scope: FinancialScope) {
   switch (operation.id) {
     case 'profile':
       return jsonReply(response, 200, { uid: user.uid, name: user.displayName ?? null, email: user.email ?? null });
     case 'catalog':
       return jsonReply(response, 200, {
         categories: DEFAULT_CATEGORIES.map(({ name }) => name),
-        platforms: await getExpensePlatforms(db, user.uid),
+        platforms: await getExpensePlatforms(db, scope),
         people: getDefaultPeople().map(({ id, name, relationship }) => ({ id, name, relationship })),
       });
     case 'summary': {
       const { month } = requestData(monthQuery, request.query);
-      return jsonReply(response, 200, await getSummary(db, user.uid, month ?? indiaToday().slice(0, 7)));
+      return jsonReply(response, 200, await getSummary(db, scope, month ?? indiaToday().slice(0, 7)));
     }
     case 'list-payments': {
       const { limit, cursor } = queryPage(request);
-      return jsonReply(response, 200, await listRecords(db, user.uid, 'bill-payments', limit, cursor));
+      return jsonReply(response, 200, await listRecords(db, scope, 'bill-payments', limit, cursor));
     }
     case 'record-payment':
-      return jsonReply(response, 200, await recordPayment(db, user.uid, id, requestData(paymentInput, requestBody(request))));
+      return jsonReply(response, 200, await recordPayment(db, scope, id, requestData(paymentInput, requestBody(request))));
     case 'download-receipt':
-      await sendReceipt(user, id, response);
+      await sendReceipt(scope, id, response);
       return;
   }
 
   const route = operation.path.split('/')[1];
   if (!Object.hasOwn(resources, route)) throw notFound();
   const name = route as ResourceName;
+  if (typeof scope !== 'string' && name === 'expenses' && (operation.method === 'POST' || operation.method === 'PATCH')) {
+    const body = requestData(z.record(z.string(),z.unknown()),requestBody(request,7 * 1024 * 1024));
+    const { receipt, ...fields } = body;
+    const key = operation.method === 'POST' ? requestData(idempotencyKey,request.get('Idempotency-Key')) : undefined;
+    const attachment = receipt === undefined || receipt === null ? receipt : await prepareReceipt(scope.view.id,requestData(receiptInput,receipt));
+    return saveSharedExpense(scope,user,id,fields,key,attachment,response);
+  }
   switch (operation.method) {
     case 'GET': {
-      if (id) return jsonReply(response, 200, await getRecord(db, user.uid, name, id));
+      if (id) return jsonReply(response, 200, await getRecord(db, scope, name, id));
       const { limit, cursor } = queryPage(request);
-      return jsonReply(response, 200, await listRecords(db, user.uid, name, limit, cursor));
+      return jsonReply(response, 200, await listRecords(db, scope, name, limit, cursor));
     }
     case 'POST': {
       const key = requestData(idempotencyKey, request.get('Idempotency-Key'));
-      const { created, data } = await createRecord(db, user, name, requestBody(request), key);
+      const { created, data } = await createRecord(db, user, name, requestBody(request), key, scope);
       return jsonReply(response, created ? 201 : 200, data);
     }
     case 'PATCH':
-      return jsonReply(response, 200, await changeRecord(db, user.uid, name, id, { body: requestBody(request) }));
+      return jsonReply(response, 200, await changeRecord(db, scope, name, id, { body: requestBody(request) }));
     case 'DELETE':
-      await changeRecord(db, user.uid, name, id, { delete: true });
+      await changeRecord(db, scope, name, id, { delete: true });
       response.status(204);
       return () => response.end();
+  }
+}
+
+async function saveSharedExpense(scope: SharedScope, user: UserRecord, id: string, fields: Record<string,unknown>, key: string | undefined, receipt: PreparedReceipt | null | undefined, response: Response) {
+  try {
+    if (key) {
+      const saved = await createRecord(db,user,'expenses',fields,key,scope,receipt ?? undefined);
+      if (!saved.created && receipt) await discardReceipt(scope.view.id,receipt.id);
+      return jsonReply(response,saved.created ? 201 : 200,saved.data);
+    }
+    return jsonReply(response,200,await changeRecord(db,scope,'expenses',id,{ body:fields },receipt));
+  } catch (error) {
+    if (receipt) {
+      // A lost transaction acknowledgement may mean the new attachment was committed.
+      const linked = await profileDoc(db,scope.view.id).collection('expenses').where('receiptId','==',receipt.id).limit(1).get();
+      if (linked.empty) await discardReceipt(scope.view.id,receipt.id);
+    }
+    throw error;
   }
 }
 
@@ -201,7 +278,7 @@ const finbuddyApi = onRequest({
       status: response.statusCode, errorType: response.locals.finbuddyErrorType,
     }), async () => {
       try {
-        return await dispatch(operation, request, response, match ? decodeId(match) : '');
+        return await dispatch(operation, request, response, match);
       } catch (error) {
         return errorReply(error, response, operation.id);
       }

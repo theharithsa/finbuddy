@@ -1,3 +1,5 @@
+import type { FinancialScope } from './financial-scope';
+import { unavailable } from './profile-access';
 import { z } from 'zod';
 import type { Firestore } from 'firebase-admin/firestore';
 import { adoptionInput, goal, goalInput, planSchema, planningId, previewSchema, schedule, scheduleInput, sourceKey, stateSchema } from '../shared/planning';
@@ -34,13 +36,13 @@ for (const [kind, schema, item] of [['goals', goalInput, goal], ['schedules', sc
   );
 }
 
-export async function planningDispatch(db: Firestore, uid: string, op: Operation, id: string, version: string | undefined, query: unknown, body?: unknown) {
+export async function planningDispatch(db: Firestore, uid: FinancialScope, op: Operation, id: string, version: string | undefined, query: unknown, body?: unknown) {
   switch (op.id) {
     case 'planning-state': return planningState(db, uid);
     case 'planning-summary': return planningSummary(db, uid);
     case 'planning-projection': return projection(db, uid);
-    case 'planning-preview': return previewAdoption(db, uid, requestData(z.strictObject({ source: sourceKey.optional() }), query).source);
-    case 'planning-adopt': return adopt(db, uid, body);
+    case 'planning-preview': if (typeof uid !== 'string') throw unavailable(); return previewAdoption(db, uid, requestData(z.strictObject({ source: sourceKey.optional() }), query).source);
+    case 'planning-adopt': if (typeof uid !== 'string') throw unavailable(); return adopt(db, uid, body);
   }
   const kind = op.path.split('/')[2];
   if (kind !== 'goals' && kind !== 'schedules') throw new ApiError(404, 'not_found', 'Unknown planner resource.');
