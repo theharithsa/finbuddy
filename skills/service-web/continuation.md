@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[Receipt dates (#243)](https://github.com/theharithsa/finbuddy/issues/243) covers paid versus order dates, written months, unclear dates and manual corrections. Test across a month boundary with fictional receipts.
+
 [Receipt totals (#240)](https://github.com/theharithsa/finbuddy/issues/240) covers discounted delivery orders, separately positioned PDF prices and typing during a scan. Exercise the final Paid row, an unclear total and a manual override with synthetic receipts. Keep member receipts out of fixtures and release evidence.
 
 [Receipt picker (#237)](https://github.com/theharithsa/finbuddy/issues/237) covers the native keyboard chooser, desktop file drop, local thumbnail cleanup and inline validation. Check the empty and selected states at phone and desktop widths with both light and dark appearance.

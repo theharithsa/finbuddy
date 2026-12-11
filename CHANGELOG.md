@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.6.3] - 2026-12-11
+
+- Read paid dates on receipts and choose a date when the bill is unclear.
+
 ## [3.6.2] - 2026-12-11
 
 - Fill Amount from the final paid row on delivery bills with coupons and recognise restaurant invoices labelled Amount due. Keep amounts typed during a scan and offer the bill amount for review when they differ.

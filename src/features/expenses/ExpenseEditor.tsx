@@ -69,10 +69,10 @@ export function ExpenseEditor({
   }
   const category = draft.category ?? reader.suggestions.category ?? '';
   const description = draft.description ?? reader.suggestions.description ?? '';
-  const date = draft.date ?? reader.suggestions.date ?? today;
+  const [file, setFile] = useState<File | null>(null);
+  const date = draft.date ?? reader.suggestions.date ?? (file ? '' : today);
   const platform = draft.platform ?? reader.suggestions.platform ?? '';
   const [personIds, setPersonIds] = useState(expense?.peopleIds ?? []);
-  const [file, setFile] = useState<File | null>(null);
   const [attachBill, setAttachBill] = useState(true);
   const [removeReceipt, setRemoveReceipt] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -84,7 +84,7 @@ export function ExpenseEditor({
   const shortcuts = [...new Set([...recentCategories.filter((name) => categoryNames.has(name)), ...categories.map(({ name }) => name)])].slice(0, 4);
   const platforms = expensePlatforms([...savedApps, ...history.map((item) => item.app), expense?.app]).map(({ name }) => name);
   const existingReceipt = expense?.receiptUrl && !removeReceipt;
-  const day = date === today ? 'Today' : formatDate(date);
+  const day = !date ? 'Choose date' : date === today ? 'Today' : formatDate(date);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -210,6 +210,20 @@ export function ExpenseEditor({
               </button>
             ))}
           </div>}
+          {file && <>
+            <label className="m3-field">
+              <span>Date</span><input type="date" value={date} disabled={saving} onChange={(event) => change('date', event.target.value)} />
+            </label>
+            {!reader.busy && (!date || (reader.suggestions.date && reader.suggestions.date !== date)) && <div className="m3-date-review">
+              <small>{date ? 'A different date appears on the bill.' : reader.suggestions.billDate?.kind === 'ambiguous' ? 'Choose the date for this expense.' : 'Date unclear. Choose a date or use today.'}</small>
+              <div className="m3-chip-set">
+                {reader.suggestions.billDate?.kind === 'ambiguous' && reader.suggestions.billDate.choices.map(choice =>
+                  <button type="button" className="m3-chip" key={choice.date} onClick={() => { change('date', choice.date); setError(''); }}>{choice.source} · {formatDate(choice.date)}</button>)}
+                {reader.suggestions.date && reader.suggestions.date !== date && <button type="button" className="m3-chip" onClick={() => { change('date', reader.suggestions.date); setError(''); }}>Use {formatDate(reader.suggestions.date)}</button>}
+                {!date && <button type="button" className="m3-chip" onClick={() => { change('date', today); setError(''); }}>Use today</button>}
+              </div>
+            </div>}
+          </>}
           <div className="m3-expense-category">
             <label className="m3-field">
               <span id={id + "-category-label"}>Category</span>
@@ -235,9 +249,11 @@ export function ExpenseEditor({
             <CalendarDays size={18} /> <span>{day} · More details{existingReceipt && !expanded ? ' · Receipt attached' : ''}</span><ChevronDown size={18} />
           </button>
           <div className="m3-expense-details" id={`${id}-details`} hidden={!expanded}>
+            {!file && <>
             <label className="m3-field">
               <span>Date</span><input type="date" value={date} disabled={saving} onChange={(event) => change('date', event.target.value)} />
             </label>
+            </>}
             <label className="m3-field">
               <span id={id + '-platform-label'}>App or payment method</span>
               <select aria-labelledby={id + '-platform-label'} value={addingApp ? '\u0000new' : platform} disabled={saving} onChange={(event) => {

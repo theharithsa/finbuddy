@@ -1,4 +1,6 @@
 // All four worker/model assets are served by the same FinBuddy deployment.
+import { receiptDate } from './receipt-date';
+import { merchantHeader } from './receipt-suggestions';
 import { receiptRows, type ReceiptFragment } from './receipt-layout';
 import { normalizeScannedPrices, receiptLines, receiptTotal } from './receipt-total';
 import type { Worker as OcrWorker } from 'tesseract.js';
@@ -29,10 +31,17 @@ function needsTotal(text: string): boolean {
   return receiptTotal(receiptLines(text)).kind === 'missing';
 }
 
+function needsHeader(text: string): boolean {
+  const lines = receiptLines(text);
+  const dateLabel = /\b(?:date|paid on|ordered on|transaction time|order placed)\b/i;
+  return !merchantHeader(lines) || (receiptDate(lines).kind === 'missing' && lines.slice(0, 26).some(line => dateLabel.test(line)));
+}
+
 export async function readReceipt(file: File, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
   let ocr: OcrWorker | undefined;
   let retriedLayout = false;
+  let retriedHeader = false;
   const stop = () => { if (ocr) { void ocr.terminate(); ocr = undefined; } };
   signal.addEventListener('abort', stop, { once: true });
   const recognize = async (canvas: HTMLCanvasElement) => {
@@ -52,8 +61,8 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
     }
     if (!ocr) throw new Error('Receipt reader is unavailable');
     const worker = ocr;
-    const readWords = async () => {
-      const { data } = await abortable(worker.recognize(canvas, {}, { text: true, blocks: true }), signal);
+    const readWords = async (rectangle?: { left: number; top: number; width: number; height: number }) => {
+      const { data } = await abortable(worker.recognize(canvas, rectangle ? { rectangle } : {}, { text: true, blocks: true }), signal);
       const fragments = (data.blocks ?? []).flatMap((block) => block.paragraphs.flatMap((paragraph) =>
         paragraph.lines.flatMap((line) => line.words.map(({ text, bbox }) => ({
           text, left: bbox.x0, right: bbox.x1, top: bbox.y0, bottom: bbox.y1,
@@ -64,12 +73,22 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
       return needsTotal(rows) && rows !== data.text ? rows + '\n---\n' + normalizeScannedPrices(data.text) : rows;
     };
     const first = await readWords();
-    if (!needsTotal(first) || retriedLayout) return first;
-    retriedLayout = true;
+    const recoverTotal = needsTotal(first) && !retriedLayout;
+    const recoverHeader = !recoverTotal && !retriedHeader && needsHeader(first);
+    if (!recoverTotal && !recoverHeader) return first;
+    if (recoverTotal) retriedLayout = true;
+    if (recoverHeader) retriedHeader = true;
     const { PSM } = await import('tesseract.js');
     await abortable(ocr.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT }), signal);
     try {
-      const sparse = await readWords();
+      const sparse = await readWords(recoverHeader ? { left: 0, top: 0, width: canvas.width, height: Math.ceil(canvas.height * 0.45) } : undefined);
+      if (recoverHeader) {
+        const header = receiptLines(sparse);
+        const date = receiptDate(header);
+        const shop = !merchantHeader(receiptLines(first)) ? merchantHeader(header) : undefined;
+        const printedDates = date.kind === 'found' ? [date.choice] : date.kind === 'ambiguous' ? date.choices : [];
+        return [...(shop ? ['Merchant: ' + shop] : []), first, ...printedDates.map(choice => choice.source + ' date ' + choice.date)].join('\n');
+      }
       return sparse ? first + '\n---\n' + sparse : first;
     } finally {
       if (!signal.aborted) await abortable(ocr.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK }), signal);
@@ -121,7 +140,7 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
           }
           let text = receiptRows(fragments);
           const lastPageNeedsTotal = number === pdf.numPages && needsTotal([...parts, text].join('\n---\n'));
-          if (text.replace(/\s/g, '').length < 24 || lastPageNeedsTotal) {
+          if (text.replace(/\s/g, '').length < 24 || lastPageNeedsTotal || (number === 1 && needsHeader(text))) {
             const { canvas, scale } = canvasFor(viewport.width, viewport.height, 2.5);
             try {
               await page.render({ canvas, viewport: page.getViewport({ scale }) }).promise;

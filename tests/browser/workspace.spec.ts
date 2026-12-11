@@ -125,6 +125,8 @@ test('persists optional fields and a receipt, then edits, filters and deletes th
     mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jF1sAAAAASUVORK5CYII=', 'base64'),
   });
+  await expect(add.getByLabel('Date', { exact: true })).toHaveValue('');
+  await add.getByRole('button', { name: 'Use today' }).click();
   await add.getByRole('button', { name: 'Save expense' }).click();
   await expect(add).toHaveCount(0);
 
