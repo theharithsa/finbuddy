@@ -9,12 +9,13 @@ import { AmountField, EntryError, RecordDialog, textValue } from './RecordDialog
 
 interface BillPaymentEditorProps {
   uid: string;
+  savePayment?: typeof recordBillPayment;
   occurrence: BillOccurrence;
   expenses: Expense[];
   onClose: () => void;
 }
 
-export function BillPaymentEditor({ uid, occurrence, expenses, onClose }: BillPaymentEditorProps) {
+export function BillPaymentEditor({ uid, occurrence, expenses, onClose, savePayment = recordBillPayment }: BillPaymentEditorProps) {
   const [link, setLink] = useState(false);
   const today = localDate();
   const { bill, dueDate } = occurrence;
@@ -38,7 +39,7 @@ export function BillPaymentEditor({ uid, occurrence, expenses, onClose }: BillPa
       if (amountPaise === undefined || date > today) throw new EntryError('Enter the amount paid and choose a date up to today.');
       input = { amountPaise, date };
     }
-    const status = await recordBillPayment(uid, bill.id, dueDate, input);
+    const status = await savePayment(uid, bill.id, dueDate, input);
     toast.success(status === 'already-recorded' ? 'Payment already recorded' : link ? 'Existing expense linked' : 'Payment added to Expenses');
   }
 

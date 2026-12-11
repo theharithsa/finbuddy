@@ -7,6 +7,7 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [release plan](../../docs/release-plan.md). The Node.js 22 Gen 2 HTTP function is `api/src/index.ts` in the `finbuddy-api` Firebase codebase. Use [its own Firebase configuration](../../firebase.api.json) for deployment and emulator tests. Hosting rewrites `/api/v1/**` to the deployed function.
 
+- Shared finances use /profiles/{profileId} and the existing financial schemas. Check membership and tool grants on requests and again inside write transactions. Exercise recipient-bound invitations, role changes and stale tokens with two synthetic accounts.
 - Derive the owner UID from the validated credential. Admin SDK calls bypass Firestore rules, so use only the owned collection for data requests. Keep `finbuddyApiTokens` and `finbuddyDeveloper` outside the browser-owned data tree.
 - Store the verifier hash and token metadata. Only return the raw credential on successful issuance. Keep private responses uncached and accept Firebase ID tokens only at Developer Options and owner planning routes.
 - The token contract uses a UTC timestamp for dated credentials and `expiresAt: null` for non-expiring credentials. Apply the same expiry check when authenticating, listing, and pruning tokens. Revocation and account disablement apply to both kinds.

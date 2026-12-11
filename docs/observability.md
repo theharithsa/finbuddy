@@ -10,6 +10,8 @@ RUM requires a FinBuddy-specific Dynatrace CDN tag at build time and browser opt
 
 The browser writes to Firestore using Firebase Auth and existing owner-scoped rules. When backend telemetry is enabled, `finbuddyExpenseAudit` captures committed changes to expense documents as server-confirmed BizEvents. Its audit span begins after the Firestore commit. The previously deployed `chatWithKautilya` callable has a separate runtime and observability lifecycle.
 
+Shared-profile expenses are committed by the profile API. Its request spans and logs use route templates such as `/api/v1/profiles/{profileId}/expenses` and bounded result codes. The Firestore expense audit trigger watches the Personal ledger. For shared spending, verify saved records and permissions through the authenticated API. Keep member emails, invitation links, profile names and receipt contents out of telemetry.
+
 See the [Firebase data handoff](../skills/service-firebase-data/continuation.md) for verified provider boundaries and [FinOps](../skills/project-finops/SKILL.md) for metered usage. Dynatrace ingestion and provider billable usage require separate evidence.
 
 ## REST API

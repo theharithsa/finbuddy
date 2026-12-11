@@ -90,7 +90,12 @@ export function ReceiptPicker({ file, savedName, disabled, reading, status, atta
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
               event.preventDefault();
-              if (!event.repeat) event.currentTarget.click();
+              if (event.repeat) return;
+              const input = event.currentTarget;
+              if (typeof input.showPicker === 'function') {
+                try { input.showPicker(); return; } catch { /* Older embedded browsers use click. */ }
+              }
+              input.click();
             }
           }}
           onChange={(event) => { select(event.currentTarget.files); event.currentTarget.value = ''; }}

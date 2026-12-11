@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.7.0] - 2026-12-11
+
+- Switch between Personal and separate Household or Business profiles from the account photo. Pick a colour and share selected tools with a viewer or editor.
+- See who added a shared expense, attach receipts and use profile-specific API tokens. Owners can remove members or archive a profile and restore it privately.
+
 ## [3.6.3] - 2026-12-11
 
 - Read paid dates on receipts and choose a date when the bill is unclear.

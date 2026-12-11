@@ -14,8 +14,8 @@ import { PlannerDashboard } from './PlannerDashboard';
 import './planner.css';
 
 const problem = z.object({ error: z.object({ message: z.string() }) });
-async function request(user: User, path: string, method = 'GET', body?: object, revision?: number, signal?: AbortSignal): Promise<unknown> {
-  const response = await fetch('/api/v1/finvision' + path, { method, signal, cache: 'no-store', credentials: 'omit',
+async function request(user: User, path: string, method = 'GET', body?: object, revision?: number, signal?: AbortSignal, profileId?: string): Promise<unknown> {
+  const response = await fetch('/api/v1' + (profileId ? '/profiles/' + encodeURIComponent(profileId) : '') + '/finvision' + path, { method, signal, cache: 'no-store', credentials: 'omit',
     headers: { Authorization: 'Bearer ' + await user.getIdToken(), ...(body && { 'Content-Type': 'application/json' }), ...(revision && { 'If-Match': String(revision) }) },
     ...(body && { body: JSON.stringify(body) }) });
   if (!response.headers.get('content-type')?.includes('application/json')) throw new EntryError('The planner is unavailable. Try again.');
@@ -24,8 +24,8 @@ async function request(user: User, path: string, method = 'GET', body?: object, 
   return value;
 }
 const explain = (error: unknown) => error instanceof EntryError ? error.message : 'Couldn’t load your plan. Check your connection and try again.';
-interface Props { user?: User; demo?: Plan; onDemoChange?: (plan: Plan) => void; holdings: Holding[]; month: string; left: number | null; onIncome?: () => void }
-export default function PlannerPage({ user, demo, onDemoChange, holdings, month, left, onIncome }: Props) {
+interface Props { profileId?: string; readOnly?: boolean; user?: User; demo?: Plan; onDemoChange?: (plan: Plan) => void; holdings: Holding[]; month: string; left: number | null; onIncome?: () => void }
+export default function PlannerPage({ user, profileId, readOnly, demo, onDemoChange, holdings, month, left, onIncome }: Props) {
   const [data, setData] = useState<PlannerState>();
   const [preview, setPreview] = useState<Preview>();
   const [busy, setBusy] = useState(false);
@@ -37,23 +37,31 @@ export default function PlannerPage({ user, demo, onDemoChange, holdings, month,
     if (!user) return;
     const controller = new AbortController();
     async function load(account: User) {
-      const state = stateSchema.parse(await request(account, '', 'GET', undefined, undefined, controller.signal));
-      const transfer = state.available && !state.adopted ? previewSchema.parse(await request(account, '/adoption', 'GET', undefined, undefined, controller.signal)) : undefined;
+      const state = stateSchema.parse(await request(account, '', 'GET', undefined, undefined, controller.signal, profileId));
+      const transfer = !profileId && state.available && !state.adopted ? previewSchema.parse(await request(account, '/adoption', 'GET', undefined, undefined, controller.signal)) : undefined;
       if (!controller.signal.aborted) { setData(state); setPreview(transfer); setError(''); }
     }
     void load(user).catch(e => { if (!controller.signal.aborted) setError(explain(e)); });
     return () => controller.abort();
-  }, [user, reload]);
+  }, [user, reload, profileId]);
+  useEffect(() => {
+    if (!profileId) return;
+    const refresh = () => { if (!document.hidden) setReload(n => n + 1); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => { window.clearInterval(timer); window.removeEventListener('focus', refresh); };
+  }, [profileId]);
   const plan = demo ?? data?.plan ?? emptyPlan();
   const ready = Boolean(demo || data?.adopted);
   async function choose(source: string) {
-    if (!user || busy) return;
+    if (!user || profileId || busy) return;
     setBusy(true); setError('');
     try { setPreview(previewSchema.parse(await request(user, '/adoption?source=' + encodeURIComponent(source)))); }
     catch (e) { setError(explain(e)); } finally { setBusy(false); }
   }
   async function transfer(input: Adoption): Promise<Plan> {
     if (!user) throw new EntryError('Sign in to move a plan.');
+    if (profileId) throw new EntryError('Existing FinVision plans transfer into Personal.');
     const next = planSchema.parse(await request(user, '/adoption', 'POST', input));
     setData({ adopted: true, available: true, plan: next }); setPreview(undefined);
     return next;
@@ -84,10 +92,10 @@ export default function PlannerPage({ user, demo, onDemoChange, holdings, month,
     let current = plan;
     if (!ready && preview?.source === 'empty') current = await transfer({ source: 'empty', fingerprint: preview.fingerprint, links: [] });
     const creating = method === 'POST';
-    const next = planSchema.parse(await request(user, '/' + kind + (creating ? '' : '/' + encodeURIComponent(id)), method, creating ? { ...body, id } : body, current.revision));
+    const next = planSchema.parse(await request(user, '/' + kind + (creating ? '' : '/' + encodeURIComponent(id)), method, creating ? { ...body, id } : body, current.revision, undefined, profileId));
     setData({ adopted: true, available: true, plan: next });
   };
-  const editable = ready || preview?.source === 'empty';
+  const editable = !readOnly && (ready || preview?.source === 'empty');
   return <div className="finvision-page">
     <header className="m3-page-heading"><div><span className="m3-page-kicker"><Target size={17}/> Goals &amp; savings</span><h1>FinVision dashboard</h1><p>See where your monthly savings will take you.</p></div></header>
     {error && <p role="alert">{error} <Button variant="ghost" onClick={() => setReload(n => n + 1)}>Refresh plan</Button></p>}

@@ -1,3 +1,4 @@
+import { exerciseProfiles } from './profile-journey';
 import { indiaDate, planSchema, previewSchema } from '../shared/planning';
 import { dataRoot, deploymentTargets, firebaseProject, type DataEnvironment } from '../shared/environment';
 import assert from 'node:assert/strict';
@@ -14,6 +15,10 @@ export interface LiveFixture {
   origin: string;
   probe: string;
   accounts: Array<{ uid: string; email: string; password: string; session: string }>;
+}
+export function exerciseSharedProfiles(fixture: LiveFixture) {
+  assert.equal(fixture.namespace, 'preprod');
+  return exerciseProfiles(fixture.origin + '/api/v1', fixture.accounts[0], fixture.accounts[1]);
 }
 function shortLivedCredential() {
   return {
@@ -71,6 +76,21 @@ export async function cleanup(fixture: LiveFixture): Promise<void> {
     assert.match(account.uid, /^finbuddy-release-[a-f0-9-]{36}$/);
     assert.equal(account.email, `${account.uid}@example.test`);
     const db = getFirestore();
+    if (fixture.namespace === 'preprod') {
+      const root = db.doc(dataRoot(fixture.namespace));
+      const profileTokens = await root.collection('finbuddyProfileTokens').where('owner','==',account.uid).get();
+      for (const token of profileTokens.docs) await token.ref.delete();
+      const profiles = await root.collection('profiles').where('owner', '==', account.uid).get();
+      for (const profile of profiles.docs) {
+        assert.match(profile.id, /^[a-f\d-]{36}$/);
+        assert.equal(profile.get('owner'), account.uid);
+        const invites = await root.collection('profileInvites').where('profileId', '==', profile.id).get();
+        for (const invite of invites.docs) await invite.ref.delete();
+        await getStorage().bucket().deleteFiles({prefix: fixture.namespace + '/profileReceipts/' + profile.id + '/'});
+        await db.recursiveDelete(profile.ref);
+      }
+      await db.recursiveDelete(root.collection('profileAccounts').doc(account.uid));
+    }
     const tokens = await db.collection(`${dataRoot(fixture.namespace)}/finbuddyApiTokens`).where('owner', '==', account.uid).get();
     for (const token of tokens.docs) await token.ref.delete();
     await db.recursiveDelete(db.collection(`${dataRoot(fixture.namespace)}/finbuddyDeveloper`).doc(account.uid));

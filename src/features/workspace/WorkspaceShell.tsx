@@ -50,11 +50,12 @@ interface WorkspaceShellProps {
   onNavigate: (page: WorkspacePage) => void;
   onAddExpense?: () => void;
   addExpenseDisabled?: boolean;
-  account?: { name: string; photoUrl?: string; onSignOut: () => void; signingOut: boolean };
+  account?: { name: string; photoUrl?: string; profileMenu?: ReactNode; onSignOut: () => void; signingOut: boolean };
+  visiblePages?: WorkspacePage[];
   children: ReactNode;
 }
 
-export function WorkspaceShell({ page, mainRef, onNavigate, onAddExpense, addExpenseDisabled, account, children }: WorkspaceShellProps) {
+export function WorkspaceShell({ page, mainRef, onNavigate, onAddExpense, addExpenseDisabled, account, visiblePages, children }: WorkspaceShellProps) {
   const [menu, setMenu] = useState(false);
   const moreSelected = morePages.some(({ id }) => page === id);
 
@@ -70,16 +71,16 @@ export function WorkspaceShell({ page, mainRef, onNavigate, onAddExpense, addExp
         <div className="m3-app-bar-inner">
           <button className="m3-brand-link" type="button" aria-label="FinBuddy home" onClick={() => navigate('home')}><Wordmark /></button>
           <nav className="m3-navigation" aria-label="Workspace">
-            {mainPages.map(({ id, label, icon: Icon }) => (
+            {mainPages.filter(p => !visiblePages || visiblePages.includes(p.id)).map(({ id, label, icon: Icon }) => (
               <Fragment key={id}>
-                {id === 'savings' && onAddExpense && (
+                <button type="button" className="m3-destination" aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
+                  <span className="m3-destination-indicator"><Icon size={22} /></span><span>{label}</span>
+                </button>
+                {id === 'expenses' && onAddExpense && (
                   <button className="m3-destination m3-mobile-expense" type="button" aria-label="Add expense" onClick={onAddExpense} disabled={addExpenseDisabled}>
                     <span className="m3-destination-indicator"><Plus size={22} /></span><span>Add</span>
                   </button>
                 )}
-                <button type="button" className="m3-destination" aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
-                  <span className="m3-destination-indicator"><Icon size={22} /></span><span>{label}</span>
-                </button>
               </Fragment>
             ))}
             <Dialog open={menu} onOpenChange={setMenu}>
@@ -96,7 +97,7 @@ export function WorkspaceShell({ page, mainRef, onNavigate, onAddExpense, addExp
                   {moreGroups.map(({ label, pages }) => (
                     <div className="m3-drawer-group" role="group" aria-label={label} key={label}>
                       <p>{label}</p>
-                      {pages.filter(({ id }) => account || demoDestinations.has(id)).map(({ id, label, description, icon: Icon }) => (
+                      {pages.filter(({ id }) => (account || demoDestinations.has(id)) && (!visiblePages || visiblePages.includes(id))).map(({ id, label, description, icon: Icon }) => (
                         <button type="button" key={id} aria-current={page === id ? 'page' : undefined} onClick={() => navigate(id)}>
                           <Icon size={21} /><span><strong>{label}</strong><small>{description}</small></span><ChevronRight size={18} />
                         </button>
@@ -114,7 +115,7 @@ export function WorkspaceShell({ page, mainRef, onNavigate, onAddExpense, addExp
           </nav>
           <div className="m3-app-actions">
             <ThemeToggle />
-            {account && <AccountAvatar name={account.name} photoUrl={account.photoUrl} />}
+            {account && (account.profileMenu ?? <AccountAvatar name={account.name} photoUrl={account.photoUrl} />)}
             {onAddExpense && <button className="m3-fab" type="button" onClick={onAddExpense} disabled={addExpenseDisabled}>
               <Plus size={21} /> <span>Add expense</span>
             </button>}

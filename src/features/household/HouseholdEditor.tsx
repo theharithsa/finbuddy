@@ -15,7 +15,7 @@ const prompts = {
   holdings: { add: 'Add savings or investment', edit: 'Update value', description: 'Use the latest balance or value you know.', amount: 'Latest value' },
 };
 
-export function HouseholdEditor({ uid, editor, onClose }: { uid: string; editor: Editor; onClose: () => void }) {
+export function HouseholdEditor({ uid, editor, onClose, saveEntry = saveHouseholdEntry, removeEntry = removeHouseholdEntry }: { uid: string; editor: Editor; onClose: () => void; saveEntry?: typeof saveHouseholdEntry; removeEntry?: typeof removeHouseholdEntry }) {
   const { kind, entry } = editor;
   const today = localDate();
   const prompt = prompts[kind];
@@ -31,16 +31,16 @@ export function HouseholdEditor({ uid, editor, onClose }: { uid: string; editor:
       const date = textValue(values, 'date') || today;
       const parsed = incomeSchema.safeParse({ name: name || 'Income', amountPaise, date });
       if (!parsed.success || date > today) throw new EntryError('Check the income label and choose a date up to today.');
-      await saveHouseholdEntry(uid, 'income', parsed.data, editor.entry?.id);
+      await saveEntry(uid, 'income', parsed.data, editor.entry?.id);
     } else if (editor.kind === 'bills') {
       const parsed = billSchema.safeParse({ name, amountPaise, dueDate: textValue(values, 'dueDate'), repeat: textValue(values, 'repeat') });
       if (!parsed.success) throw new EntryError('Enter a bill name and a valid due date.');
-      await saveHouseholdEntry(uid, 'bills', parsed.data, editor.entry?.id);
+      await saveEntry(uid, 'bills', parsed.data, editor.entry?.id);
     } else {
       const asOf = textValue(values, 'asOf') || (editor.entry?.amountPaise === amountPaise ? editor.entry.asOf : today);
       const parsed = holdingSchema.safeParse({ name, amountPaise, kind: textValue(values, 'holdingKind'), asOf });
       if (!parsed.success || asOf > today) throw new EntryError('Enter a name and choose a value date up to today.');
-      await saveHouseholdEntry(uid, 'holdings', parsed.data, editor.entry?.id);
+      await saveEntry(uid, 'holdings', parsed.data, editor.entry?.id);
     }
     toast.success(kind === 'income' ? 'Income saved' : kind === 'bills' ? 'Bill saved' : 'Value saved');
   }
@@ -52,7 +52,7 @@ export function HouseholdEditor({ uid, editor, onClose }: { uid: string; editor:
       submitLabel={entry ? 'Save changes' : kind === 'income' ? 'Save income' : kind === 'bills' ? 'Save bill' : 'Save value'}
       onClose={onClose}
       onSave={save}
-      onRemove={entry ? async () => { await removeHouseholdEntry(uid, kind, entry.id); toast.success('Entry removed'); } : undefined}
+      onRemove={entry ? async () => { await removeEntry(uid, kind, entry.id); toast.success('Entry removed'); } : undefined}
       removeDescription={kind === 'bills' ? 'Remove this schedule? Any recorded payments stay in Expenses.' : undefined}
     >
       {kind !== 'income' && <label className="m3-field"><span>Name</span><input name="name" maxLength={80} defaultValue={entry?.name} placeholder={kind === 'bills' ? 'e.g. Rent or home loan EMI' : 'e.g. Emergency savings or PPF'} required /></label>}

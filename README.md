@@ -9,6 +9,8 @@ FinBuddy is an INR-first household finance workspace. In **Add expense**, scan a
 
 **Plan a family goal.** Open **Home → FinVision dashboard**. Set a target month, link existing savings and add a monthly recurring deposit. Check the amount deposited, estimated interest and any gap at your goal date. [Try the sample dashboard](https://finbuddy-2025.web.app/finvision?demo=1) · [Follow the walkthrough](https://theharithsa.github.io/finbuddy/docs/product.html#plan-a-goal)
 
+**Keep two sets of books.** Open your account photo to add a Household or Business profile. Share selected tools with a partner, or keep a separate ledger for work. Each expense shows who added it. [Create and share a profile](https://theharithsa.github.io/finbuddy/docs/product.html#create-and-share-a-profile)
+
 ## A month in FinBuddy
 
 The public demo opens without an account and uses a fictional household. Screenshots below show the running demo.
