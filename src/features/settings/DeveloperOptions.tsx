@@ -51,7 +51,7 @@ export function DeveloperOptions({ user, profile }: { user: User; profile?: impo
   useEffect(() => {
     const request = new AbortController();
     tokenRequest(user, '', { signal: request.signal }).then((value) => {
-      if (!request.signal.aborted) setTokens(tokenList.parse(value).filter(t=>t.profileId===profile?.id));
+      if (!request.signal.aborted) setTokens(tokenList.parse(value).filter(t=>!profile || t.profileId===profile.id));
     }).catch((cause: unknown) => {
       if (!request.signal.aborted) setError(message(cause));
     }).finally(() => {
@@ -147,11 +147,12 @@ export function DeveloperOptions({ user, profile }: { user: User; profile?: impo
       {error && <p role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       <h3>Active tokens</h3>
+      {!profile && tokens.some(token => token.profileId) && <p>Personal lists all tokens you issued. You can revoke one here after leaving a shared profile.</p>}
       {loading ? <p role="status">Loading tokens…</p> : tokens.length === 0 ? (!error && <p>No active tokens.</p>) : (
         <ul className="developer-tokens">
           {tokens.map((token) => (
             <li key={token.id}>
-              <div><strong>{token.name}</strong><p>{accessLabel(token.access)}{token.planning ? ' · FinVision planning' : ''} · {token.expiresAt === null ? 'Never expires' : `Expires ${displayDate.format(new Date(token.expiresAt))}`}</p></div>
+              <div><strong>{token.name}</strong><p>{!profile && token.profileId ? 'Shared profile ' + token.profileId.slice(0,8) + ' · ' : ''}{accessLabel(token.access)}{token.planning ? ' · FinVision planning' : ''} · {token.expiresAt === null ? 'Never expires' : `Expires ${displayDate.format(new Date(token.expiresAt))}`}</p></div>
               <Button variant="ghost" disabled={busy} onClick={() => setToRevoke(token)} aria-label={`Revoke ${token.name}`}>Revoke</Button>
             </li>
           ))}
