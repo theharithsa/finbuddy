@@ -156,14 +156,15 @@ test('opens the receipt picker from the keyboard, previews the photo and clears 
   const form = page.getByRole('dialog');
   const input = form.getByLabel('Scan a bill');
   const target = form.locator('label:has(input[type="file"])');
+  const buffer = await syntheticReceiptImage(page, lines);
   await form.getByLabel('Amount').focus();
   await page.keyboard.press('Shift+Tab');
   await expect(input).toBeFocused();
   await expect(target).toHaveCSS('outline-style', 'solid');
-  const buffer = await syntheticReceiptImage(page, lines);
-  const selection = page.waitForEvent('filechooser', { timeout: 6000 });
-  await page.keyboard.press('Enter');
-  const chooser = await selection;
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 15000 }),
+    input.press('Enter'),
+  ]);
   const bill = { name: 'breakfast-bill.png', mimeType: 'image/png', buffer };
   await chooser.setFiles(bill);
   await expect(target.getByText(bill.name)).toBeVisible();

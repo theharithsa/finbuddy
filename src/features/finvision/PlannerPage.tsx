@@ -38,7 +38,7 @@ export default function PlannerPage({ user, profileId, readOnly, demo, onDemoCha
     const controller = new AbortController();
     async function load(account: User) {
       const state = stateSchema.parse(await request(account, '', 'GET', undefined, undefined, controller.signal, profileId));
-      const transfer = state.available && !state.adopted ? previewSchema.parse(await request(account, '/adoption', 'GET', undefined, undefined, controller.signal)) : undefined;
+      const transfer = !profileId && state.available && !state.adopted ? previewSchema.parse(await request(account, '/adoption', 'GET', undefined, undefined, controller.signal)) : undefined;
       if (!controller.signal.aborted) { setData(state); setPreview(transfer); setError(''); }
     }
     void load(user).catch(e => { if (!controller.signal.aborted) setError(explain(e)); });
@@ -54,13 +54,14 @@ export default function PlannerPage({ user, profileId, readOnly, demo, onDemoCha
   const plan = demo ?? data?.plan ?? emptyPlan();
   const ready = Boolean(demo || data?.adopted);
   async function choose(source: string) {
-    if (!user || busy) return;
+    if (!user || profileId || busy) return;
     setBusy(true); setError('');
     try { setPreview(previewSchema.parse(await request(user, '/adoption?source=' + encodeURIComponent(source)))); }
     catch (e) { setError(explain(e)); } finally { setBusy(false); }
   }
   async function transfer(input: Adoption): Promise<Plan> {
     if (!user) throw new EntryError('Sign in to move a plan.');
+    if (profileId) throw new EntryError('Existing FinVision plans transfer into Personal.');
     const next = planSchema.parse(await request(user, '/adoption', 'POST', input));
     setData({ adopted: true, available: true, plan: next }); setPreview(undefined);
     return next;
