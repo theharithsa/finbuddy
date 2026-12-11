@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { syntheticReceiptImage } from './receipt-fixtures';
+import { syntheticCounterBill, syntheticDeliveryBill, syntheticReceiptImage } from './receipt-fixtures';
 
 const lines = ['Zomato', 'Invoice date 10/12/2026', 'Sub total 300.00', 'Grand Total Rs. 315.50'];
 
-function receiptPdf(jpeg?: Buffer): Buffer {
-  const content = jpeg ? 'q 475 0 0 200 0 0 cm /Img Do Q' : 'BT /F 18 Tf 16 165 Td 38 TL ' + lines.map((s) => '(' + s + ') Tj T*').join(' ') + ' ET';
+function receiptPdf(jpeg?: Buffer, textLayer?: string): Buffer {
+  const content = jpeg ? 'q 475 0 0 200 0 0 cm /Img Do Q' : textLayer ?? 'BT /F 18 Tf 16 165 Td 38 TL ' + lines.map((s) => '(' + s + ') Tj T*').join(' ') + ' ET';
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
     '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
@@ -74,6 +74,79 @@ test('keeps manual edits when a bill is replaced or cannot be read', async ({ pa
   await expect(form.getByLabel('Note')).toHaveValue('');
   await expect(form.getByLabel('App or payment method')).toHaveValue('');
   await expect(form.getByRole('button', { name: 'Save expense' })).toBeEnabled();
+});
+
+
+for (const edit of ['note', 'amount', 'cleared amount'] as const) {
+  test('reads the settled delivery total while the user edits ' + edit, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/app?demo=1');
+    await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+    const form = page.getByRole('dialog');
+    const amount = form.getByRole('textbox', { name: 'Amount', exact: true });
+    const bill = await syntheticDeliveryBill(page);
+    let release!: () => void;
+    let held = false;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(/\/(?:src\/features\/expenses\/receipt-reader\.ts|assets\/receipt-reader[^/]*\.js)(?:\?.*)?$/, async (route) => {
+      held = true;
+      await gate;
+      await route.continue();
+    });
+    try {
+      await form.getByLabel('Scan a bill').setInputFiles({ name: 'delivery.png', mimeType: 'image/png', buffer: bill });
+      await expect.poll(() => held).toBe(true);
+      await expect(form.getByRole('status')).toContainText('Reading the bill');
+      if (edit === 'note') {
+        await form.getByLabel('Note').fill('Dinner with family');
+      } else {
+        await amount.fill('399');
+        if (edit === 'cleared amount') await amount.fill('');
+      }
+    } finally { release(); }
+    await expect(form.getByRole('status')).toContainText('Bill read', { timeout: 65000 });
+    if (edit === 'amount') {
+      await expect(amount).toHaveValue('399');
+      await form.getByRole('button', { name: 'Use ₹398.50' }).click();
+    }
+    await expect(amount).toHaveValue('398.50');
+    await expect(form.getByLabel('Category', { exact: true })).toHaveValue('Food & Dining');
+    await expect(form.getByLabel('App or payment method')).toHaveValue('');
+    await expect(form.getByLabel('Note')).toHaveValue(edit === 'note' ? 'Dinner with family' : 'Lime Taco Kitchen');
+  });
+}
+
+test('reads a counter bill labelled Amount Due and pairs both columns of a PDF', async ({ page }) => {
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const upload = form.getByLabel('Scan a bill');
+  await upload.setInputFiles({ name: 'counter.png', mimeType: 'image/png', buffer: await syntheticCounterBill(page) });
+  await expect(form.getByLabel('Amount')).toHaveValue('367.50', { timeout: 65000 });
+  await expect(form.getByLabel('App or payment method')).toHaveValue('PhonePe');
+  // PDFs may draw every label before drawing the separate column of prices.
+  const column = (x: number, rows: string[]) => rows.map((s, i) => 'BT /F 13 Tf ' + x + ' ' + (174 - 30 * i) + ' Td (' + s + ') Tj ET').join('\n');
+  const labels = column(15, ['Corner Kitchen', 'Item total', 'Grand total', 'Coupon applied', 'Paid']);
+  await upload.setInputFiles({ name: 'columns.pdf', mimeType: 'application/pdf', buffer: receiptPdf(undefined, labels + '\n' + column(290, ['', '240.00', '255.00', '-25.00', 'INR 230.00'])) });
+  await expect(form.getByLabel('Amount')).toHaveValue('230.00');
+  await expect(form.getByLabel('Note')).toHaveValue('Corner Kitchen');
+});
+
+test('explains missing totals and lets the user choose between conflicting paid amounts', async ({ page }) => {
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const upload = form.getByLabel('Scan a bill');
+  const content = (rows: string[]) => 'BT /F 14 Tf 20 170 Td 30 TL ' + rows.map((s) => '(' + s + ') Tj T*').join(' ') + ' ET';
+  await upload.setInputFiles({ name: 'ambiguous.pdf', mimeType: 'application/pdf', buffer: receiptPdf(undefined, content(['North Cafe', 'Grand total 240', 'Paid INR 220', 'Paid INR 210'])) });
+  await expect(form.getByRole('status')).toContainText('different totals');
+  await expect(form.getByLabel('Amount')).toHaveValue('');
+  await form.getByRole('button', { name: 'Use ₹210.00' }).click();
+  await expect(form.getByLabel('Amount')).toHaveValue('210.00');
+  await upload.setInputFiles({ name: 'partial.pdf', mimeType: 'application/pdf', buffer: receiptPdf(undefined, content(['North Cafe', 'Item total 240', 'GST 12.00'])) });
+  await expect(form.getByRole('status')).toContainText('paid amount wasn’t clear', { timeout: 65000 });
+  await expect(form.getByLabel('Amount')).toHaveValue('210.00');
+  await expect(form.getByRole('group', { name: 'Suggested receipt totals' })).toHaveCount(0);
 });
 
 test('opens the receipt picker from the keyboard, previews the photo and clears it', async ({ page }) => {

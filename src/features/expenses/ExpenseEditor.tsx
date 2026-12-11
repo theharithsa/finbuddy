@@ -9,7 +9,7 @@ import { ReceiptPicker } from './ReceiptPicker';
 import { useReceiptScan } from './use-receipt-scan';
 import type { ExpenseExample, ReceiptFields } from './receipt-suggestions';
 import { localDate } from '@/lib/finance-period';
-import { formatDate, getAllCategories, getAllPeople, type CustomCategory, type Expense, type Person } from '@/lib/types';
+import { formatCurrency, formatDate, getAllCategories, getAllPeople, type CustomCategory, type Expense, type Person } from '@/lib/types';
 
 export type NewExpense = Omit<Expense, 'id' | 'createdAt'>;
 
@@ -51,15 +51,22 @@ export function ExpenseEditor({
   const submitting = useRef(false);
   const today = localDate();
   const [draft, setDraft] = useState<Partial<ReceiptFields>>(() => ({
-    amount: expense?.amount.toString() ?? initialAmount,
+    amount: expense?.amount.toString() ?? (initialAmount?.trim() || undefined),
     category: expense?.category ?? initialCategory,
     description: (expense?.description === 'No description' ? '' : expense?.description) ?? initialDescription,
     date: expense?.date.slice(0, 10), platform: expense?.app,
   }));
-  function change(field: keyof ReceiptFields, value: string) {
+  function change(field: keyof ReceiptFields, value: string | undefined) {
     setDraft((old) => ({ ...old, [field]: value }));
   }
   const amount = draft.amount ?? reader.suggestions.amount ?? '';
+  const billTotal = reader.suggestions.total;
+  let billAmounts: string[] = [];
+  if (billTotal?.kind === 'ambiguous' && billTotal.amounts.length <= 3) {
+    billAmounts = billTotal.amounts;
+  } else if (billTotal?.kind === 'found' && Number(amount.replace(',', '.')) !== Number(billTotal.amount)) {
+    billAmounts = [billTotal.amount];
+  }
   const category = draft.category ?? reader.suggestions.category ?? '';
   const description = draft.description ?? reader.suggestions.description ?? '';
   const date = draft.date ?? reader.suggestions.date ?? today;
@@ -191,9 +198,18 @@ export function ExpenseEditor({
             {removeReceipt && !file && <Button type="button" variant="ghost" size="sm" disabled={saving} onClick={() => setRemoveReceipt(false)}>Keep existing receipt</Button>}
           </div>
           <label className="m3-field m3-amount-field">
-            <span>Amount</span>
-            <div><span aria-hidden="true">₹</span><input ref={amountRef} inputMode="decimal" autoComplete="off" maxLength={16} placeholder="0.00" required disabled={saving} value={amount} onChange={(event) => change('amount', event.target.value)} /></div>
+            <span id={id + '-amount-label'}>Amount</span>
+            <div><span aria-hidden="true">₹</span><input aria-labelledby={id + '-amount-label'} ref={amountRef} inputMode="decimal" autoComplete="off" maxLength={16} placeholder="0.00" required disabled={saving} value={amount} onChange={(event) => change('amount', reader.busy && event.target.value === '' ? undefined : event.target.value)} /></div>
           </label>
+          {billAmounts.length > 0 && <div className="m3-chip-set" role="group" aria-label="Suggested receipt totals">
+            {billAmounts.map((value) => (
+              <button key={value} type="button" className="m3-chip" disabled={saving}
+                aria-pressed={Number(amount.replace(',', '.')) === Number(value)}
+                onClick={() => { change('amount', value); setError(''); }}>
+                Use {formatCurrency(Number(value))}
+              </button>
+            ))}
+          </div>}
           <div className="m3-expense-category">
             <label className="m3-field">
               <span id={id + "-category-label"}>Category</span>

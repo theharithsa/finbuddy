@@ -1,3 +1,4 @@
+import { receiptLines, receiptTotal, type ReceiptTotal } from './receipt-total';
 import { expensePlatforms } from '../../../api/shared/expense-apps';
 
 export interface ReceiptFields {
@@ -7,13 +8,14 @@ export interface ReceiptFields {
   platform: string;
   description: string;
 }
+export interface ReceiptSuggestions extends Partial<ReceiptFields> { total: ReceiptTotal }
 export interface ExpenseExample { category: string; description: string; app?: string }
 
 const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const common = new Set('the and for from with india receipt invoice total date bill paid payment store limited private pvt ltd cash other general description'.split(' '));
 const rails = new Set(['Cash', 'Google Pay', 'PhonePe', 'Paytm', 'CRED', 'MobiKwik']);
 const training: Record<string, string[]> = {
-  'Food & Dining': ['restaurant cafe bistro bakery coffee chai dosa idli thali meal dining takeaway pizza biryani', 'restaurant kitchen lunch breakfast dinner food delivery sandwich tea'],
+  'Food & Dining': ['restaurant cafe bistro bakery coffee chai dosa idli thali meal dining takeaway pizza biryani', 'restaurant kitchen lunch breakfast dinner food delivery sandwich tea taco tacos burrito quesadilla nachos fries'],
   Transportation: ['auto rickshaw cab taxi meter fare metro bus petrol diesel fuel toll parking', 'ride trip taxi transport petrol station bus fare'],
   Shopping: ['groceries supermarket kirana provisions grocery vegetables rice milk atta dal', 'retail apparel clothing electronics shoes shopping supermarket grocery'],
   Entertainment: ['cinema theatre movie ticket multiplex concert music streaming subscription', 'movie cinema popcorn entertainment theatre'],
@@ -30,28 +32,6 @@ function phrase(value: string): string { return words(value).join(' '); }
 function hasPhrase(text: string, name: string): boolean {
   const key = phrase(name);
   return Boolean(key) && (' ' + text + ' ').includes(' ' + key + ' ');
-}
-
-function receiptTotal(lines: string[]): string | undefined {
-  const candidates = new Map<number, Set<string>>();
-  for (const [index, line] of lines.entries()) {
-    if (/\b(?:sub[\s-]*total|savings|change|tendered|balance carried|tax total|total tax|total (?:items?|qty|quantity|discount|savings|gst|taxable))\b/i.test(line)) continue;
-    const label = /\b(grand\s+total|(?:net|total|final)\s+(?:amount\s+)?(?:payable|paid)|amount\s+(?:paid|payable)|net\s+payable|bill\s+(?:total|amount)|total\s+due|net\s+amount|invoice\s+total|total(?:\s+amount)?)\b/i.exec(line);
-    if (!label) continue;
-    const tail = line.slice(label.index + label[0].length).trim();
-    const amount = tail.replace(/^(?:[:=\s]|\((?:inr|rs\.?|₹)\))+/i, '') || (lines[index + 1] ?? '');
-    // Only a standalone INR amount may follow the label, never a quantity, tax breakdown or reference number.
-    const match = /^(?:(?:₹|rs\.?|inr)\s*)?(\d{1,9}|\d{1,3}(?:(?:,\d{2})*,\d{3}|(?:,\d{3})+))(?:\.(\d{1,2}))?(?:\s*(?:\/-|inr|rs\.?|₹))?$/i.exec(amount.trim());
-    if (!match) continue;
-    const value = Number(match[1].replace(/,/g, '') + '.' + (match[2] || '0'));
-    if (value <= 0 || !Number.isSafeInteger(Math.round(value * 100))) continue;
-    const rank = /paid|payable|grand|final/i.test(label[0]) ? 2 : 1;
-    const group = candidates.get(rank) ?? new Set<string>();
-    group.add(value.toFixed(2));
-    candidates.set(rank, group);
-  }
-  const best = candidates.get(2) ?? candidates.get(1);
-  return best?.size === 1 ? [...best][0] : undefined;
 }
 
 function receiptDate(lines: string[]): string | undefined {
@@ -73,7 +53,7 @@ function receiptDate(lines: string[]): string | undefined {
 }
 
 function merchantHeader(lines: string[]): string | undefined {
-  return lines.slice(0, 5).map((s) => s.replace(/^(?:merchant(?: name)?|sold by|paid to|restaurant name)\s*:\s*/i, '').trim())
+  return lines.slice(0, 5).flatMap((line) => line.split('\t')).map((s) => s.replace(/^(?:merchant(?: name)?|sold by|paid to|restaurant name)\s*:\s*/i, '').trim())
     .find((s) => s.length >= 3 && s.length <= 64 && /[\p{L}]{2}/u.test(s) &&
       !/[@:/=₹]|\d{3,}|\b(?:invoice|receipt|order|gstin|address|phone|customer|payment|date|amount|bill|tax|total|welcome|street|road|upi|thank)\b/i.test(s));
 }
@@ -104,8 +84,8 @@ function classify(text: string, categories: Set<string>, history: ExpenseExample
   if (ranked[0]?.seen && ranked[0].score - (ranked[1]?.score ?? -Infinity) > Math.log(3)) return ranked[0].category;
 }
 
-export function suggestReceipt(text: string, categoryNames: string[], appNames: string[], history: ExpenseExample[] = []): Partial<ReceiptFields> {
-  const lines = text.slice(0, 35000).split(/\r?\n/).map((s) => s.trim().replace(/\s+/g, ' ')).filter(Boolean);
+export function suggestReceipt(text: string, categoryNames: string[], appNames: string[], history: ExpenseExample[] = []): ReceiptSuggestions {
+  const lines = receiptLines(text);
   const description = merchantHeader(lines);
   const header = phrase(lines.slice(0, 5).filter((s) => !/\b(?:offer|download|coupon|powered by|pay using|accept)\b/i.test(s)).join(' '));
   const platforms = expensePlatforms(appNames).filter((p) => p.name !== 'Other').sort((a, b) => b.name.length - a.name.length);
@@ -121,6 +101,6 @@ export function suggestReceipt(text: string, categoryNames: string[], appNames: 
   const priorLabels = new Set(previous.map((e) => e.category));
   const category = priorLabels.size === 1 ? previous[0].category :
     (merchant && categories.has(merchant.category) ? merchant.category : classify(lines.slice(0, 70).join(' '), categories, history));
-  const foreign = /(?:[$€£]|\b(?:usd|eur|gbp|aed)\b)/i.test(lines.join(' '));
-  return { amount: foreign ? undefined : receiptTotal(lines), date: receiptDate(lines), description, platform: (merchant ?? payment)?.name, category };
+  const total = receiptTotal(lines);
+  return { total, amount: total.kind === 'found' ? total.amount : undefined, date: receiptDate(lines), description, platform: (merchant ?? payment)?.name, category };
 }

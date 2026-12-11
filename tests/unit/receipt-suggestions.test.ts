@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_CATEGORIES } from '../../api/shared/catalog';
 import { customApp, expensePlatforms } from '../../api/shared/expense-apps';
+import { normalizeScannedPrices } from '../../src/features/expenses/receipt-total';
 import { suggestReceipt } from '../../src/features/expenses/receipt-suggestions';
 
 const categories = DEFAULT_CATEGORIES.map((item) => item.name);
@@ -14,6 +15,44 @@ describe('Indian household receipts', () => {
   it('reads lakh grouping, a next-line amount and a named month', () => {
     expect(read('Green Clinic\nBill date 9-Dec-2026\nAmount paid\n₹1,23,456.78')).toMatchObject({ date: '2026-12-09', amount: '123456.78', category: 'Healthcare' });
   });
+
+  it('uses the amount actually paid after a coupon and ignores comparison prices', () => {
+    const receipt = ['Lime Taco Kitchen', 'Veg Burrito', 'Item total F560.00 ¥420.00',
+      'GST (govt. taxes) 21.00', 'Delivery fee ¥30.00 FREE', 'Packaging 12.00', 'Platform fee 5.50',
+      'Grand total 458.50', 'Coupon applied - 60.00', 'Paid', '₹398.50'].join('\n');
+    expect(read(receipt)).toMatchObject({ amount: '398.50', description: 'Lime Taco Kitchen', category: 'Food & Dining' });
+    expect(read(receipt).platform).toBeUndefined();
+  });
+  it.each([
+    ['Amount due (INR)', '367.50'], ['Net total (incl. taxes): Rs. 367.50', ''],
+    ['AMT PAYABLE: 367.50/-', ''], ['T0TAL AMOUNT .... 367. 50', ''], ['Total Amt. ₹367.50', ''],
+    ['You paid', 'Rs.\\n367.50'], ['Amount charged: INR 367.50', ''],
+  ])('reads a printed payment label %s', (label, next) => {
+    expect(read([label, next.replace('\\n','\n')].join('\n')).amount).toBe('367.50');
+  });
+  it('asks for review if the settlement is illegible or differs across payments', () => {
+    expect(read('Grand total 458.50\nCoupon applied -60.00\nPaid ???').total.kind).toBe('missing');
+    expect(read('Grand total 458.50\nCoupon applied -60.00').amount).toBeUndefined();
+    expect(read('Grand total 458.50\nCoupon applied -60.00\nPaid 7398.50').amount).toBeUndefined();
+    expect(read('Grand total 458.50\nPaid 398.50\nPaid 410.00').total).toEqual({ kind: 'ambiguous', amounts: ['398.50', '410.00'] });
+    expect(read('Grand total 458.50\nPaid via PhonePe').amount).toBe('458.50');
+    expect(read('Tax 21.00\nItem total 420.00\nOrder ID 71234567\nCash tendered 500').amount).toBeUndefined();
+  });
+  it('recovers misread currency glyphs only with local evidence and a matching printed payment', () => {
+    const scanned = 'Corner Kitchen\nGST (govt. taxes) 21.00\nDelivery partner fee 20.00 FREE\nPlatform fee ¥5.50\nGrand total #458.50\nCoupon applied -%60.00\nPaid ¥398.50';
+    expect(read(normalizeScannedPrices(scanned)).amount).toBe('398.50');
+    for (const other of [scanned.replace('60.00','50.00'), scanned.replace('GST (govt. taxes)', 'Tax'), scanned + '\nCurrency CNY', scanned.replace('¥398.50', '$398.50')]) {
+      expect(read(normalizeScannedPrices(other)).amount).toBeUndefined();
+    }
+  });
+  it('does not silently treat a foreign settlement as rupees', () => {
+    for (const text of ['Paid $12.50', 'Paid ¥600', 'Soup $5.50\nTotal 8.25', 'Total INR 458.50\nPaid USD 4.50']) {
+      expect(read(text).amount).toBeUndefined();
+      expect(read(text).total.kind).toBe('foreign');
+    }
+    expect(read('USD equivalent 2.50\nAmount paid ₹210.00').amount).toBe('210.00');
+  });
+
   it('can identify a local pharmacy even when the payment rail is PhonePe', () => {
     expect(read('Shanti Pharmacy\nTablets and medicines\nPaid via PhonePe\nNet payable 420')).toMatchObject({ category: 'Healthcare', platform: 'PhonePe', amount: '420.00' });
     expect(read('Generic invoice\nPayment method Google Pay\nTotal 50').category).toBeUndefined();

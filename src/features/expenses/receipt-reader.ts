@@ -1,4 +1,6 @@
 // All four worker/model assets are served by the same FinBuddy deployment.
+import { receiptRows, type ReceiptFragment } from './receipt-layout';
+import { normalizeScannedPrices, receiptLines, receiptTotal } from './receipt-total';
 import type { Worker as OcrWorker } from 'tesseract.js';
 import workerUrl from 'tesseract.js/dist/worker.min.js?url';
 import coreUrl from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url';
@@ -23,9 +25,14 @@ function canvasFor(width: number, height: number, maxScale = 1) {
   return { canvas, scale };
 }
 
+function needsTotal(text: string): boolean {
+  return receiptTotal(receiptLines(text)).kind === 'missing';
+}
+
 export async function readReceipt(file: File, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
   let ocr: OcrWorker | undefined;
+  let retriedLayout = false;
   const stop = () => { if (ocr) { void ocr.terminate(); ocr = undefined; } };
   signal.addEventListener('abort', stop, { once: true });
   const recognize = async (canvas: HTMLCanvasElement) => {
@@ -44,8 +51,29 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
       }), signal);
     }
     if (!ocr) throw new Error('Receipt reader is unavailable');
-    const { data } = await abortable(ocr.recognize(canvas), signal);
-    return data.text;
+    const worker = ocr;
+    const readWords = async () => {
+      const { data } = await abortable(worker.recognize(canvas, {}, { text: true, blocks: true }), signal);
+      const fragments = (data.blocks ?? []).flatMap((block) => block.paragraphs.flatMap((paragraph) =>
+        paragraph.lines.flatMap((line) => line.words.map(({ text, bbox }) => ({
+          text, left: bbox.x0, right: bbox.x1, top: bbox.y0, bottom: bbox.y1,
+        })))));
+      const rows = normalizeScannedPrices(receiptRows(fragments));
+      if (!rows) return normalizeScannedPrices(data.text);
+      // Preserve visual rows across separate OCR columns. Also consult plain text if a total is still missing.
+      return needsTotal(rows) && rows !== data.text ? rows + '\n---\n' + normalizeScannedPrices(data.text) : rows;
+    };
+    const first = await readWords();
+    if (!needsTotal(first) || retriedLayout) return first;
+    retriedLayout = true;
+    const { PSM } = await import('tesseract.js');
+    await abortable(ocr.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT }), signal);
+    try {
+      const sparse = await readWords();
+      return sparse ? first + '\n---\n' + sparse : first;
+    } finally {
+      if (!signal.aborted) await abortable(ocr.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_BLOCK }), signal);
+    }
   };
   try {
     if (file.type !== 'application/pdf') {
@@ -56,7 +84,7 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
         await img.decode();
         signal.throwIfAborted();
         if (img.naturalWidth < 24 || img.naturalHeight < 12) return '';
-        const { canvas } = canvasFor(img.naturalWidth, img.naturalHeight);
+        const { canvas } = canvasFor(img.naturalWidth, img.naturalHeight, img.naturalWidth < 800 ? 2 : 1);
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('Image reading unavailable');
         try {
@@ -83,27 +111,28 @@ export async function readReceipt(file: File, signal: AbortSignal): Promise<stri
         const page = await pdf.getPage(number);
         try {
           const content = await page.getTextContent();
-          let text = '';
-          let lastY: number | undefined;
+          const viewport = page.getViewport({ scale: 1 });
+          const fragments: ReceiptFragment[] = [];
           for (const item of content.items) {
             if (!('str' in item)) continue;
-            const y = item.transform[5];
-            const newLine = lastY !== undefined && Math.abs(y - lastY) > Math.max(2, item.height * 0.5);
-            text += (newLine ? '\n' : ' ') + item.str + (item.hasEOL ? '\n' : '');
-            lastY = y;
+            const [left, baseline] = viewport.convertToViewportPoint(item.transform[4], item.transform[5]);
+            const height = item.height || Math.hypot(item.transform[2], item.transform[3]) || 1;
+            fragments.push({ text: item.str, left, right: left + item.width, top: baseline - height, bottom: baseline });
           }
-          if (text.replace(/\s/g, '').length < 24 || (text.trim().split(/\s+/).length < 18 && !/\b(?:total|paid|payable)\b/i.test(text))) {
-            const viewport = page.getViewport({ scale: 1 });
+          let text = receiptRows(fragments);
+          const lastPageNeedsTotal = number === pdf.numPages && needsTotal([...parts, text].join('\n---\n'));
+          if (text.replace(/\s/g, '').length < 24 || lastPageNeedsTotal) {
             const { canvas, scale } = canvasFor(viewport.width, viewport.height, 2.5);
             try {
               await page.render({ canvas, viewport: page.getViewport({ scale }) }).promise;
-              text = (await recognize(canvas)) || text;
+              const scanned = await recognize(canvas);
+              if (scanned) text = text ? text + '\n---\n' + scanned : scanned;
             } finally { canvas.width = canvas.height = 0; }
           }
           parts.push(text.slice(0, 16000));
         } finally { page.cleanup(); }
       }
-      return parts.join('\n');
+      return parts.join('\n---\n');
     } finally {
       signal.removeEventListener('abort', cancelPdf);
       if (!signal.aborted) await task.destroy();
