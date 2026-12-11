@@ -12,6 +12,22 @@ describe('Indian household receipts', () => {
     expect(read('Zomato\nInvoice date 10/12/2026\nSub total 1,200.00\nTotal GST 49.50\nGrand Total Rs. 1,249.50\nCash tendered 1,500\nChange 250.50'))
       .toMatchObject({ amount: '1249.50', date: '2026-12-10', description: 'Zomato', platform: 'Zomato', category: 'Food & Dining' });
   });
+  it.each([
+    ['Transaction date Dec 1, 2026 00:05', '2026-12-01'],
+    ['Ordered 30th November 2026   Paid on 1st December 2026', '2026-12-01'],
+    ['Order date 30/11/26\nPaid on\n01/12/2026', '2026-12-01'],
+    ['Invoice date\tDue date\n30/11/2026\t14/12/2026', '2026-11-30'],
+    ['Payment time 2026-12-01T00:05:00+05:30', '2026-12-01'],
+  ])('reads the printed calendar day from %s', (text, expected) => {
+    expect(read(text).date).toBe(expected);
+  });
+  it('keeps distinct paid dates for review and declines unrelated or incomplete dates', () => {
+    expect(read('Paid on 30 November 2026\nPaid on 1 December 2026').billDate.kind).toBe('ambiguous');
+    for (const line of ['Payment due 12/12/2026', 'Coupon expires 01/01/2027', 'Order ID 2026-12-01', 'Paid on 10 Dec', 'Invoice 31/02/2026']) {
+      expect(read(line).billDate.kind).toBe('missing');
+    }
+  });
+
   it('reads lakh grouping, a next-line amount and a named month', () => {
     expect(read('Green Clinic\nBill date 9-Dec-2026\nAmount paid\n₹1,23,456.78')).toMatchObject({ date: '2026-12-09', amount: '123456.78', category: 'Healthcare' });
   });

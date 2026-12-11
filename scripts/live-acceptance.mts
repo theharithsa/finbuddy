@@ -104,6 +104,10 @@ try {
       await add.getByLabel('Scan a bill').setInputFiles({ name: 'synthetic-bill.png', mimeType: 'image/png', buffer: syntheticBill });
       await expect(add.getByLabel('Amount')).toHaveValue('398.50', { timeout: 65000 });
       await expect(add.getByLabel('Category', { exact: true })).toHaveValue('Food & Dining');
+      const scannedDate = add.getByLabel('Date', { exact: true });
+      await expect(scannedDate).toHaveValue('');
+      await add.getByRole('button', { name: 'Use today' }).click();
+      const chosenDay = await scannedDate.inputValue();
       const appSelect = add.getByLabel('App or payment method');
       await expect(add.getByLabel('Note')).toHaveValue('Lime Taco Kitchen');
       await expect(appSelect).toHaveValue('');
@@ -123,6 +127,7 @@ try {
       await page.getByRole('button', { name: `Edit expense: Release browser ${width}`, exact: true }).click();
       const edit = page.getByRole('dialog', { name: 'Edit expense', exact: true });
       await edit.getByRole('button', { name: /More details/i }).click();
+      await expect(edit.getByLabel('Date', { exact: true })).toHaveValue(chosenDay);
       await expect(edit.getByLabel('App or payment method')).toHaveValue('Release Test Wallet');
       await expect(edit.getByLabel(width === 1365 ? 'Replace receipt' : 'Scan a bill')).toBeVisible();
       passed.push('hosted-receipt-scan-app-' + width);
