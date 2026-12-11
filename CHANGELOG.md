@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [3.6.2] - 2026-12-11
+
+- Fill Amount from the final paid row on delivery bills with coupons and recognise restaurant invoices labelled Amount due. Keep amounts typed during a scan and offer the bill amount for review when they differ.
+
 ## [3.6.1] - 2026-12-11
 
 - Tap the receipt row or drop a bill onto it on desktop. See a local photo thumbnail or PDF filename, change the file, and correct an invalid selection without losing the bill already chosen.
