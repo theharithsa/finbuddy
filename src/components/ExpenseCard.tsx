@@ -12,6 +12,7 @@ interface ExpenseCardProps {
   people: Pick<Person, 'id' | 'name'>[];
   onEdit?: () => void;
   onDelete?: () => void;
+  onReceipt?: () => void;
 }
 
 function getReceiptUrl(value: string | undefined): string | undefined {
@@ -26,7 +27,7 @@ function getReceiptUrl(value: string | undefined): string | undefined {
   }
 }
 
-export function ExpenseCard({ expense, categories, people, onEdit, onDelete }: ExpenseCardProps) {
+export function ExpenseCard({ expense, categories, people, onEdit, onDelete, onReceipt }: ExpenseCardProps) {
   const [viewingReceipt, setViewingReceipt] = useState(false);
   const actions = useRef<HTMLButtonElement>(null);
   const nextAction = useRef<(() => void) | null>(null);
@@ -34,7 +35,7 @@ export function ExpenseCard({ expense, categories, people, onEdit, onDelete }: E
   const icon = categories.find(({ name }) => name === expense.category)?.icon;
   const receiptUrl = getReceiptUrl(expense.receiptUrl);
   const personNames = people.filter(({ id }) => expense.peopleIds?.includes(id)).map(({ name }) => name);
-  const metadata = [expense.category, expense.app === 'Cash' ? undefined : expense.app, ...personNames].filter(Boolean).join(' · ');
+  const metadata = [expense.category, expense.app === 'Cash' ? undefined : expense.app, ...personNames, expense.createdBy ? 'Added by ' + expense.createdBy : undefined].filter(Boolean).join(' · ');
   const pdf = expense.receiptFileName?.toLowerCase().endsWith('.pdf');
 
   const row = (
@@ -52,7 +53,7 @@ export function ExpenseCard({ expense, categories, people, onEdit, onDelete }: E
       {onEdit
         ? <button type="button" className="m3-expense-row-main" aria-label={`Edit expense: ${label}`} onClick={onEdit}>{row}</button>
         : <div className="m3-expense-row-main">{row}</div>}
-      {(onEdit || onDelete || receiptUrl) && <DropdownMenu modal={false}>
+      {(onEdit || onDelete || receiptUrl || onReceipt) && <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <Button ref={actions} variant="ghost" size="icon" aria-label={`Actions for ${label}`}><EllipsisVertical size={20} /></Button>
         </DropdownMenuTrigger>
@@ -66,7 +67,7 @@ export function ExpenseCard({ expense, categories, people, onEdit, onDelete }: E
           action();
         }}>
           {onEdit && <DropdownMenuItem onSelect={() => { nextAction.current = onEdit; }}><Pencil size={17} /> Edit expense</DropdownMenuItem>}
-          {receiptUrl && <DropdownMenuItem onSelect={() => { nextAction.current = () => setViewingReceipt(true); }}><FileText size={17} /> View receipt</DropdownMenuItem>}
+          {(receiptUrl || onReceipt) && <DropdownMenuItem onSelect={() => { nextAction.current = onReceipt ?? (() => setViewingReceipt(true)); }}><FileText size={17} /> View receipt</DropdownMenuItem>}
           {onDelete && <DropdownMenuItem variant="destructive" onSelect={() => { nextAction.current = onDelete; }}><Trash2 size={17} /> Delete expense</DropdownMenuItem>}
         </DropdownMenuContent>
       </DropdownMenu>}

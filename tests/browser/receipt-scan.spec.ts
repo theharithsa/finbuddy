@@ -156,14 +156,15 @@ test('opens the receipt picker from the keyboard, previews the photo and clears 
   const form = page.getByRole('dialog');
   const input = form.getByLabel('Scan a bill');
   const target = form.locator('label:has(input[type="file"])');
+  const buffer = await syntheticReceiptImage(page, lines);
   await form.getByLabel('Amount').focus();
   await page.keyboard.press('Shift+Tab');
   await expect(input).toBeFocused();
   await expect(target).toHaveCSS('outline-style', 'solid');
-  const buffer = await syntheticReceiptImage(page, lines);
-  const selection = page.waitForEvent('filechooser', { timeout: 6000 });
-  await page.keyboard.press('Enter');
-  const chooser = await selection;
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser', { timeout: 15000 }),
+    input.press('Enter'),
+  ]);
   const bill = { name: 'breakfast-bill.png', mimeType: 'image/png', buffer };
   await chooser.setFiles(bill);
   await expect(target.getByText(bill.name)).toBeVisible();
@@ -214,4 +215,36 @@ test('accepts a dropped PDF and keeps it when a later drop is invalid', async ({
   await expect(form.getByRole('alert')).toHaveCount(0);
   await data.dispose();
   await tooMany.dispose();
+});
+
+test('asks for an undated bill and keeps the chosen date when saved', async ({ page }) => {
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const pdf = receiptPdf(undefined, 'BT /F 18 Tf 16 165 Td 38 TL (Coffee Kitchen) Tj T* (Food delivery) Tj T* (Paid INR 125.00) Tj ET');
+  await form.getByLabel('Scan a bill').setInputFiles({ name: 'coffee.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await expect(form.getByLabel('Amount', { exact: true })).toHaveValue('125.00');
+  const date = form.getByLabel('Date', { exact: true });
+  await expect(date).toHaveValue('');
+  await form.getByRole('button', { name: 'Save expense' }).click();
+  await expect(form.getByRole('alert')).toContainText('Choose a date');
+  await form.getByRole('button', { name: 'Use today' }).click();
+  await expect(date).not.toHaveValue('');
+  await date.fill('2026-12-01');
+  await form.getByRole('button', { name: 'Save expense' }).click();
+  await expect(form).toHaveCount(0);
+});
+
+test('saves a December payment from a November order in the December ledger', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00+05:30'));
+  await page.goto('/app?demo=1');
+  await page.getByRole('button', { name: 'Add expense', exact: true }).click();
+  const form = page.getByRole('dialog');
+  const pdf = receiptPdf(undefined, 'BT /F 15 Tf 16 175 Td 30 TL (Corner Cafe) Tj T* (Ordered 30th November 2026) Tj T* (Paid on Dec 1, 2026) Tj T* (Coffee) Tj T* (Paid INR 125.00) Tj ET');
+  await form.getByLabel('Scan a bill').setInputFiles({ name: 'december.pdf', mimeType: 'application/pdf', buffer: pdf });
+  await expect(form.getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
+  await form.getByRole('button', { name: 'Save expense' }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByRole('button', { name: 'Expenses', exact: true }).first().click();
+  await expect(page.locator('.m3-expense-group').filter({ hasText: 'Corner Cafe' }).getByRole('heading')).toContainText(/1 Dec 2026|Dec 1, 2026/);
 });

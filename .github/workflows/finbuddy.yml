@@ -52,7 +52,8 @@ jobs:
       - run: node --test tests/release-control.test.mts tests/namespace-migration.test.mts tests/receipt-copy.test.mts
       - run: npm run test:run
       - run: npx --no-install playwright install --with-deps chromium
-      - run: npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy "npm run test:browser"
+      - run: npm --prefix api run build
+      - run: npx --yes firebase-tools@15.37.0 emulators:exec --config firebase.api.json --only auth,firestore,functions,storage --project demo-finbuddy "npm run test:browser"
       - name: Check web build
         run: npm run build
         env:

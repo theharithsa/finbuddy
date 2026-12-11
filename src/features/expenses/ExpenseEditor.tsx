@@ -16,6 +16,7 @@ export type NewExpense = Omit<Expense, 'id' | 'createdAt'>;
 interface ExpenseEditorProps {
   expense?: Expense;
   userId?: string;
+  shared?: { name: string; apps: string[] };
   demo?: boolean;
   history?: ExpenseExample[];
   initialAmount?: string;
@@ -25,11 +26,11 @@ interface ExpenseEditorProps {
   customCategories?: CustomCategory[];
   people?: Person[];
   onClose: () => void;
-  onSave: (values: NewExpense & Pick<ExpenseUpdate, '_removeReceipt'>) => Promise<void>;
+  onSave: (values: NewExpense & Pick<ExpenseUpdate, '_removeReceipt'>, attachment?: File | null) => Promise<void>;
 }
 
 export function ExpenseEditor({
-  expense, userId, demo = false, history = [], initialAmount, initialCategory, initialDescription, recentCategories = [],
+  expense, userId, shared, demo = false, history = [], initialAmount, initialCategory, initialDescription, recentCategories = [],
   customCategories = [], people = [], onClose, onSave,
 }: ExpenseEditorProps) {
   const reader = useReceiptScan();
@@ -37,13 +38,13 @@ export function ExpenseEditor({
   const [addingApp, setAddingApp] = useState(false);
   const [appListUnavailable, setAppListUnavailable] = useState(false);
   useEffect(() => {
-    if (!userId) return;
+    if (!userId || shared) return;
     let active = true;
     void import('@/lib/firebase').then(({ getExpenseAppNames }) => getExpenseAppNames(userId)).then((names) => {
       if (active) setSavedApps(names);
     }).catch(() => { if (active) setAppListUnavailable(true); });
     return () => { active = false; };
-  }, [userId]);
+  }, [userId, shared]);
   const id = useId();
   const amountRef = useRef<HTMLInputElement>(null);
   const categoryRef = useRef<HTMLSelectElement>(null);
@@ -69,10 +70,10 @@ export function ExpenseEditor({
   }
   const category = draft.category ?? reader.suggestions.category ?? '';
   const description = draft.description ?? reader.suggestions.description ?? '';
-  const date = draft.date ?? reader.suggestions.date ?? today;
+  const [file, setFile] = useState<File | null>(null);
+  const date = draft.date ?? reader.suggestions.date ?? (file ? '' : today);
   const platform = draft.platform ?? reader.suggestions.platform ?? '';
   const [personIds, setPersonIds] = useState(expense?.peopleIds ?? []);
-  const [file, setFile] = useState<File | null>(null);
   const [attachBill, setAttachBill] = useState(true);
   const [removeReceipt, setRemoveReceipt] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -82,9 +83,9 @@ export function ExpenseEditor({
   const categories = getAllCategories(customCategories);
   const categoryNames = new Set(categories.map(({ name }) => name));
   const shortcuts = [...new Set([...recentCategories.filter((name) => categoryNames.has(name)), ...categories.map(({ name }) => name)])].slice(0, 4);
-  const platforms = expensePlatforms([...savedApps, ...history.map((item) => item.app), expense?.app]).map(({ name }) => name);
-  const existingReceipt = expense?.receiptUrl && !removeReceipt;
-  const day = date === today ? 'Today' : formatDate(date);
+  const platforms = expensePlatforms([...(shared?.apps ?? savedApps), ...history.map((item) => item.app), expense?.app]).map(({ name }) => name);
+  const existingReceipt = (expense?.receiptUrl || (shared && expense?.hasReceipt)) && !removeReceipt;
+  const day = !date ? 'Choose date' : date === today ? 'Today' : formatDate(date);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -126,7 +127,7 @@ export function ExpenseEditor({
     try {
       let receiptUrl = existingReceipt ? expense?.receiptUrl : undefined;
       let receiptFileName = existingReceipt ? expense?.receiptFileName : undefined;
-      if (file && attachBill && userId) {
+      if (file && attachBill && userId && !shared) {
         const { generateReceiptPath, uploadFile } = await import('@/lib/firebase');
         const path = generateReceiptPath(userId, file.name);
         uploadedPath = path;
@@ -143,10 +144,10 @@ export function ExpenseEditor({
         receiptUrl,
         receiptFileName,
         ...(expense?.receiptUrl && !receiptUrl && { _removeReceipt: true }),
-      });
+      }, shared ? file && attachBill ? file : removeReceipt ? null : undefined : undefined);
       uploadedPath = undefined;
       const replacedReceipt = expense?.receiptUrl;
-      if (userId && replacedReceipt && replacedReceipt !== receiptUrl) {
+      if (!shared && userId && replacedReceipt && replacedReceipt !== receiptUrl) {
         void import('@/lib/firebase').then(({ deleteOwnedReceipt }) => deleteOwnedReceipt(userId, replacedReceipt)).catch(() => undefined);
       }
       onClose();
@@ -186,6 +187,7 @@ export function ExpenseEditor({
           <DialogTitle>{expense ? 'Edit expense' : 'Add expense'}</DialogTitle>
           <DialogDescription>{expense ? 'Update the details for this entry.' : demo ? 'Try a bill. Demo expenses last until you reload.' : 'Scan a bill or enter the amount yourself.'}</DialogDescription>
         </DialogHeader>
+        {shared && <p className="m3-page-kicker">{shared.name}</p>}
         <form onSubmit={submit} className="m3-expense-form" noValidate>
           <div className="m3-receipt-field">
             <ReceiptPicker
@@ -210,6 +212,20 @@ export function ExpenseEditor({
               </button>
             ))}
           </div>}
+          {file && <>
+            <label className="m3-field">
+              <span>Date</span><input type="date" value={date} disabled={saving} onChange={(event) => change('date', event.target.value)} />
+            </label>
+            {!reader.busy && (!date || (reader.suggestions.date && reader.suggestions.date !== date)) && <div className="m3-date-review">
+              <small>{date ? 'A different date appears on the bill.' : reader.suggestions.billDate?.kind === 'ambiguous' ? 'Choose the date for this expense.' : 'Date unclear. Choose a date or use today.'}</small>
+              <div className="m3-chip-set">
+                {reader.suggestions.billDate?.kind === 'ambiguous' && reader.suggestions.billDate.choices.map(choice =>
+                  <button type="button" className="m3-chip" key={choice.date} onClick={() => { change('date', choice.date); setError(''); }}>{choice.source} · {formatDate(choice.date)}</button>)}
+                {reader.suggestions.date && reader.suggestions.date !== date && <button type="button" className="m3-chip" onClick={() => { change('date', reader.suggestions.date); setError(''); }}>Use {formatDate(reader.suggestions.date)}</button>}
+                {!date && <button type="button" className="m3-chip" onClick={() => { change('date', today); setError(''); }}>Use today</button>}
+              </div>
+            </div>}
+          </>}
           <div className="m3-expense-category">
             <label className="m3-field">
               <span id={id + "-category-label"}>Category</span>
@@ -235,9 +251,11 @@ export function ExpenseEditor({
             <CalendarDays size={18} /> <span>{day} · More details{existingReceipt && !expanded ? ' · Receipt attached' : ''}</span><ChevronDown size={18} />
           </button>
           <div className="m3-expense-details" id={`${id}-details`} hidden={!expanded}>
+            {!file && <>
             <label className="m3-field">
               <span>Date</span><input type="date" value={date} disabled={saving} onChange={(event) => change('date', event.target.value)} />
             </label>
+            </>}
             <label className="m3-field">
               <span id={id + '-platform-label'}>App or payment method</span>
               <select aria-labelledby={id + '-platform-label'} value={addingApp ? '\u0000new' : platform} disabled={saving} onChange={(event) => {

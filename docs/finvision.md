@@ -1,5 +1,7 @@
 # FinVision dashboard and personal planning
 
+In a Household or Business profile, choose **Open FinVision** on Home. Start a goal or recurring deposit for that profile. The owner chooses who can view or edit FinVision. Members also need Savings access to see linked holdings. The existing standalone transfer belongs to Personal.
+
 Open **Home → FinVision dashboard**. The same page is available from **Savings → Plan a goal** and **More → FinVision**. Add a goal with the amount you expect to need and its deadline. In **Link savings**, choose the share of an existing holding dedicated to that goal. Use **View goal** to switch between deadlines.
 
 Choose **Add recurring deposit**, enter the monthly amount and the annual rate from your bank, then select the goal. Use **Deposit term** if the bank term differs from the goal date, or to estimate an unlinked deposit. For example, ₹5,000 at the start of each month for 12 months at 7% gives ₹60,000 in deposits and ₹2,310.66 in estimated interest. A blank rate shows deposits alone. Check the preview and save. The goal outlook shows the estimated balance, the remaining gap or surplus, and dated checkpoints.

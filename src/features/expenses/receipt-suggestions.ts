@@ -1,3 +1,4 @@
+import { receiptDate, type ReceiptDate } from './receipt-date';
 import { receiptLines, receiptTotal, type ReceiptTotal } from './receipt-total';
 import { expensePlatforms } from '../../../api/shared/expense-apps';
 
@@ -8,10 +9,9 @@ export interface ReceiptFields {
   platform: string;
   description: string;
 }
-export interface ReceiptSuggestions extends Partial<ReceiptFields> { total: ReceiptTotal }
+export interface ReceiptSuggestions extends Partial<ReceiptFields> { total: ReceiptTotal; billDate: ReceiptDate }
 export interface ExpenseExample { category: string; description: string; app?: string }
 
-const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const common = new Set('the and for from with india receipt invoice total date bill paid payment store limited private pvt ltd cash other general description'.split(' '));
 const rails = new Set(['Cash', 'Google Pay', 'PhonePe', 'Paytm', 'CRED', 'MobiKwik']);
 const training: Record<string, string[]> = {
@@ -34,28 +34,13 @@ function hasPhrase(text: string, name: string): boolean {
   return Boolean(key) && (' ' + text + ' ').includes(' ' + key + ' ');
 }
 
-function receiptDate(lines: string[]): string | undefined {
-  const found = new Set<string>();
-  for (const line of lines) {
-    if (/\b(?:due|delivery|expir\w*|valid|birth|best before|period|statement from)\b/i.test(line)) continue;
-    const iso = /\b(20\d{2})-(\d{1,2})-(\d{1,2})\b/.exec(line);
-    const indian = /\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2}|\d{2})\b/.exec(line);
-    const named = /\b(\d{1,2})[\s./-]+([a-z]{3,9})[\s,./-]+(20\d{2})\b/i.exec(line);
-    if (!iso && !indian && !named) continue;
-    const y = Number(iso?.[1] ?? indian?.[3] ?? named?.[3]);
-    const year = y < 100 ? 2000 + y : y;
-    const month = iso ? Number(iso[2]) : indian ? Number(indian[2]) : months.indexOf(named![2].slice(0, 3).toLowerCase()) + 1;
-    const day = Number(iso?.[3] ?? indian?.[1] ?? named?.[1]);
-    const d = new Date(Date.UTC(year, month - 1, day));
-    if (d.getUTCFullYear() === year && d.getUTCMonth() + 1 === month && d.getUTCDate() === day) found.add(d.toISOString().slice(0, 10));
-  }
-  return found.size === 1 ? [...found][0] : undefined;
-}
-
-function merchantHeader(lines: string[]): string | undefined {
-  return lines.slice(0, 5).flatMap((line) => line.split('\t')).map((s) => s.replace(/^(?:merchant(?: name)?|sold by|paid to|restaurant name)\s*:\s*/i, '').trim())
-    .find((s) => s.length >= 3 && s.length <= 64 && /[\p{L}]{2}/u.test(s) &&
-      !/[@:/=₹]|\d{3,}|\b(?:invoice|receipt|order|gstin|address|phone|customer|payment|date|amount|bill|tax|total|welcome|street|road|upi|thank)\b/i.test(s));
+export function merchantHeader(lines: string[]): string | undefined {
+  const header = lines.slice(0, 12).flatMap(line => line.split('\t')).map(part => part.trim());
+  const explicit = /^(?:merchant(?: name)?|sold by|paid to|restaurant name|billed by|store name)\s*[:|-]\s*/i;
+  const labelled = header.find(part => explicit.test(part) && part.replace(explicit, '').trim().length >= 3);
+  const candidates = [...(labelled ? [labelled.replace(explicit, '').trim()] : []), ...header.slice(0, 6)];
+  return candidates.find(s => s.length >= 3 && s.length <= 64 && /[\p{L}]{2}/u.test(s) &&
+    !/[@:/=₹]|\d{3,}|\b(?:invoice|receipt|order|gstin|address|phone|customer|payment|date|amount|bill|tax|total|welcome|street|road|upi|thank|discount|coupon|delivered)\b/i.test(s));
 }
 
 function classify(text: string, categories: Set<string>, history: ExpenseExample[]): string | undefined {
@@ -102,5 +87,6 @@ export function suggestReceipt(text: string, categoryNames: string[], appNames: 
   const category = priorLabels.size === 1 ? previous[0].category :
     (merchant && categories.has(merchant.category) ? merchant.category : classify(lines.slice(0, 70).join(' '), categories, history));
   const total = receiptTotal(lines);
-  return { total, amount: total.kind === 'found' ? total.amount : undefined, date: receiptDate(lines), description, platform: (merchant ?? payment)?.name, category };
+  const billDate = receiptDate(lines);
+  return { total, billDate, amount: total.kind === 'found' ? total.amount : undefined, date: billDate.kind === 'found' ? billDate.choice.date : undefined, description, platform: (merchant ?? payment)?.name, category };
 }

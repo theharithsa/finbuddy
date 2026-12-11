@@ -16,6 +16,7 @@ interface LedgerProps {
   onEdit?: (expense: Expense) => void;
   onDelete?: (expense: Expense) => void;
   onAdd?: () => void;
+  onReceipt?: (expense: Expense) => void;
 }
 
 interface Filters {
@@ -26,7 +27,7 @@ interface Filters {
 
 const defaults: Filters = { category: '', person: '', sort: 'date' };
 
-export function Ledger({ expenses, categories, people, range, onRangeChange, onEdit, onDelete, onAdd }: LedgerProps) {
+export function Ledger({ expenses, categories, people, range, onRangeChange, onEdit, onDelete, onAdd, onReceipt }: LedgerProps) {
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(defaults);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -132,7 +133,7 @@ export function Ledger({ expenses, categories, people, range, onRangeChange, onE
           <div className="m3-expense-group" key={date}>
             {date && <h2>{formatDate(date)}</h2>}
             <ul>{group.map((expense) => <ExpenseCard key={expense.id} expense={expense} categories={categories} people={people}
-              onEdit={onEdit ? () => onEdit(expense) : undefined} onDelete={onDelete ? () => onDelete(expense) : undefined} />)}</ul>
+              onReceipt={onReceipt && expense.hasReceipt ? () => onReceipt(expense) : undefined} onEdit={onEdit ? () => onEdit(expense) : undefined} onDelete={onDelete ? () => onDelete(expense) : undefined} />)}</ul>
           </div>
         ))}
         {filtered.length > visible && <Button variant="ghost" className="m3-load-more" onClick={() => setVisible(visible + 30)}>Show more expenses</Button>}

@@ -47,7 +47,7 @@ const created = z.object({ createdAt: z.string() });
 const shareMetadata = created.extend({ isPublic: z.boolean(), createdBy: z.string() });
 export const resources = {
   expenses: { collection: 'expenses', label: 'Expenses', write: expenseWrite, extras: created.extend({
-    hasReceipt: z.boolean(), billPaymentKey: z.string(),
+    hasReceipt: z.boolean(), billPaymentKey: z.string(), createdBy: z.string().optional(), receiptFileName: z.string().optional(),
   }) },
   budgets: { collection: 'budgets', label: 'Budgets', write: budget, extras: z.object({ spent: z.number() }) },
   categories: { collection: 'customCategories', label: 'Categories', write: z.strictObject(decorated), extras: shareMetadata, privateOnly: true },

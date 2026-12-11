@@ -65,6 +65,21 @@
           "note": "Use the date you received the money. Use the month selector if you want to check a previous month after saving."
         },
         {
+          "id": "create-and-share-a-profile",
+          "title": "Keep household and business expenses separate",
+          "paragraphs": [
+            "Your existing records are in Personal. Create a separate profile for a family budget or a small business. For example, you can share household expenses with a partner and keep personal savings private."
+          ],
+          "steps": [
+            "On desktop or mobile, select your photo at the top, then Add profile. Enter a name such as Family or Studio, pick Household or Business, choose a colour and select Create profile. The new profile opens with an empty ledger.",
+            "Choose Add expense and save a purchase. Open Expenses to see who added it. Select your photo and switch back to Personal to return to your own records.",
+            "To share, switch to the profile you own and choose your photo → Manage profile. Enter the person’s email, select their tools, choose Can view or Can edit and select Create invitation.",
+            "The recipient can use the private link you send them or open their photo → Invitations & archive. They sign in with the matching verified email and select Accept invitation within seven days.",
+            "Manage profile lets you change permissions, remove someone or archive the profile. Members can leave there. To restore an archive, choose your photo → Invitations & archive → Restore privately. Invite people again if they still need access."
+          ],
+          "note": "Five active profiles fit on one account, including Personal and any profiles you join. Leaving or archiving frees a slot. An archive keeps its records. Each profile has its own colour, and your font and black-and-white preference stay with your device."
+        },
+        {
           "id": "log-your-first-expense",
           "title": "Log and find an expense",
           "paragraphs": [
@@ -73,7 +88,7 @@
           "steps": [
             "Open Add expense and tap Choose file in the Scan a bill row. On a computer you can also drop the bill onto the row. Pick a clear JPEG, PNG, WebP or PDF up to 5 MB. To enter an expense by hand, type the rupee amount and choose a category.",
             "Check Amount against the final Paid row. For example, a ₹240 grand total with a ₹20 coupon and ₹220 marked Paid should fill ₹220. You can type during scanning. FinBuddy keeps your edits and offers a Use button if the bill shows a different amount. If the bill is unclear, enter the rupees you actually paid.",
-            "Review the bill date, shop name and category. Scanning reads English and checks the first two pages and the last page of a longer PDF. Turn off Attach this bill when saving to keep just the reviewed expense.",
+            "Check Date beside Amount. FinBuddy uses the day paid, then the purchase or invoice day if needed. For an undated bill, tap Use today or choose a calendar date. Review the shop name and category. Scanning reads English and checks the first two pages and the last page of a longer PDF. Turn off Attach this bill when saving to keep just the reviewed expense.",
             "Under More details, choose App or payment method. If yours is missing, choose Add a new app, type the name, then Save expense. The name appears in your list next time. Open Expenses and select the bill’s date range to find the saved entry."
           ],
           "figure": [
@@ -282,19 +297,19 @@
           "id": "token-scope-and-expiration",
           "title": "Create a token for one integration",
           "steps": [
-            "In Settings, choose Developer Options in the Settings sidebar.",
+            "Switch to Personal or the shared profile you want to use, then open More → Settings → Developer Options.",
             "Enter a Token name such as Monthly export. Access defaults to Read only. Choose Read and write only when the integration needs to change records.",
             "Choose an expiration. The default is 30 days. Other choices are 7 days, 90 days, and Never expires.",
             "Choose Generate token and complete recent sign-in if prompted. Choose Copy token while it is displayed. Return to Active tokens to revoke it later."
           ],
-          "note": "The token accesses the FinBuddy account that created it. Store it in your integration’s secret store and keep it out of screenshots, source code, and support requests."
+          "note": "A shared-profile token works in the selected profile and follows your current permissions. A Personal token accesses Personal records. Store it in your integration’s secret store and keep it out of screenshots, source code, and support requests."
         },
         {
           "id": "copy-or-revoke-a-token",
           "title": "Test and revoke a token",
           "steps": [
             "Open Swagger, choose Authorize, and paste your token.",
-            "Try GET /profile as a small read-only check and look for a 200 response.",
+            "For Personal, try GET /profile. With Expenses access in a shared profile, try GET /profiles/{profileId}/expenses with the profile ID shown in Developer Options. Both return 200 on success.",
             "When you stop using the integration, return to Developer Options and revoke the named token."
           ],
           "links": [
@@ -1024,6 +1039,13 @@
       ],
       "releases": [
         {
+          "version": "3.6.3",
+          "status": "Expenses · December 2026",
+          "title": "Put a scanned expense in the right month",
+          "summary": "Scan written or numeric payment dates. Choose a date when your bill has none, and keep any corrections you type during scanning.",
+          "links": [["Scan and review an expense", "product.html#log-your-first-expense"]]
+        },
+        {
           "version": "3.6.2",
           "status": "Expenses · December 2026",
           "title": "Scan the amount you actually paid",
@@ -1567,7 +1589,7 @@
       ]
     },
     "privacy-policy": {
-      "intro": "This policy explains how FinBuddy handles the information you enter, which features share data and how to reach the maintainer. Effective 25 November 2026.",
+      "intro": "This policy explains how FinBuddy handles the information you enter, which features share data and how to reach the maintainer. Effective 11 December 2026.",
       "sections": [
         {
           "id": "who-and-what",
@@ -1639,7 +1661,7 @@
           "id": "sharing",
           "title": "What other people can see",
           "paragraphs": [
-            "Household records are tied to your account. Choosing Share with community for a category or Share publicly for others to use for a person label makes that label available to other signed-in users. Use a generic label when you choose to share.",
+            "Personal records belong to your signed-in account. In a Household or Business profile, members can see records and receipts for the tools the owner shares with them. Expenses show the contributor’s display name. An invitation records the recipient’s email, permissions and expiry. Owners can remove members or archive the profile to end access. Choosing Share with community for a category or Share publicly for others to use for a person label makes that label available to other signed-in users. Use a generic label when you choose to share.",
             "Anyone holding an active developer token can perform the operations its scope permits. Only share a token with an integration you trust. If you connect an existing FinVision plan, review the records offered for transfer before confirming."
           ]
         },
@@ -1800,7 +1822,7 @@
           "id": "control-access",
           "title": "How access is controlled",
           "paragraphs": [
-            "Firebase Authentication identifies the account. Firestore rules limit access to private household records, and receipt access is checked against the owner. Shared category and person labels are a separate opt-in feature.",
+            "Firebase Authentication identifies the account. Personal records use account-scoped access. For a shared profile, FinBuddy checks active membership, the selected tools and the role before allowing access to records and receipts. Accepting an invitation requires the matching verified email. Shared category and person labels are a separate opt-in feature.",
             "Personal API tokens have scopes. The secret is shown at creation and a digest is stored. A token can be revoked even if you selected Never expires."
           ],
           "links": [

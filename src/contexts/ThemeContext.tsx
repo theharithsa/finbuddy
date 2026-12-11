@@ -20,6 +20,7 @@ interface ThemeState {
   setPalette: (palette: Palette) => void;
   toggleTheme: () => void;
   resetAppearance: () => void;
+  setProfilePalette: (palette: Palette | undefined) => void;
 }
 
 const ThemeContext = createContext<ThemeState | null>(null);
@@ -52,6 +53,7 @@ export function ThemeProvider({ children, defaultTheme = 'light', storageKey = '
     const saved = readSetting(paletteKey);
     return isAppearanceOption(palettes, saved) ? saved : defaultPalette;
   });
+  const [profilePalette, setProfilePalette] = useState<Palette>();
   const [systemDark, setSystemDark] = useState(systemPrefersDark);
   const theme = displayMode === 'system' ? systemDark ? 'dark' : 'light' : displayMode;
 
@@ -66,11 +68,11 @@ export function ThemeProvider({ children, defaultTheme = 'light', storageKey = '
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     root.classList.toggle('light', theme === 'light');
-    root.dataset.palette = palette;
+    root.dataset.palette = palette === 'monochrome' ? palette : profilePalette ?? palette;
     root.style.setProperty('--app-font', fonts[font].family);
     const surface = getComputedStyle(root).getPropertyValue('--m3-surface').trim();
     if (surface) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', surface);
-  }, [font, palette, theme]);
+  }, [font, palette, profilePalette, theme]);
 
   useEffect(() => {
     void loadAppearanceFont(font).catch(() => { /* The font stack includes a local fallback. */ });
@@ -101,7 +103,7 @@ export function ThemeProvider({ children, defaultTheme = 'light', storageKey = '
     <ThemeContext.Provider value={{
       theme, displayMode, font, palette, setTheme: updateTheme, setFont: updateFont, setPalette: updatePalette,
       toggleTheme: () => updateTheme(theme === 'dark' ? 'light' : 'dark'),
-      resetAppearance,
+      resetAppearance, setProfilePalette,
     }}>
       {children}
     </ThemeContext.Provider>

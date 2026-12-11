@@ -1,4 +1,6 @@
 import { planningForecasts } from '../shared/planning-forecast';
+import { financeRoot, recheckWrite, type FinancialScope } from './financial-scope';
+import { unavailable as profileUnavailable } from './profile-access';
 import { randomUUID } from 'node:crypto';
 import { reportPlanningTransfer } from './telemetry';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -9,7 +11,7 @@ import { dataNamespace, isPreProduction } from './deployment';
 import { ApiError, requestData } from './errors';
 import { convertSource, sha, validateResolvedLinks } from './planning-import';
 
-const ownerPlan = (db: Firestore, uid: string) => db.doc(dataNamespace + '/finvisionPlans/' + uid);
+const ownerPlan = (db: Firestore, uid: FinancialScope) => typeof uid === 'string' ? db.doc(dataNamespace + '/finvisionPlans/' + uid) : financeRoot(db, uid).collection('planning').doc('current');
 function pilotRef(db: Firestore, uid: string) {
   // Release fixtures exercise their own one-seat preprod gate. Only Admin can seed it.
   if (isPreProduction && /^finbuddy-release-[a-f0-9-]{36}$/.test(uid)) return db.doc(dataNamespace + '/finvisionFixtures/' + uid);
@@ -25,9 +27,13 @@ function validatePlan(plan: Plan) {
   if (message) throw new ApiError(409, 'planning_link', message);
   if (!planSchema.safeParse(plan).success || Buffer.byteLength(JSON.stringify(plan)) > 500_000) throw new ApiError(422, 'plan_limit', 'This plan exceeds the pilot size limit.');
 }
-export async function planningState(db: Firestore, uid: string) {
+function visiblePlan(plan: Plan, scope: FinancialScope): Plan {
+  if (typeof scope === 'string' || scope.view.tools.includes('savings')) return plan;
+  return { ...plan, goals: plan.goals.map(goal => ({ ...goal, allocations: [] })) };
+}
+export async function planningState(db: Firestore, uid: FinancialScope) {
   const doc = await ownerPlan(db, uid).get();
-  return { adopted: doc.exists, available: doc.exists || hasSeat((await pilotRef(db, uid).get()).data()), plan: readPlan(doc.data()) };
+  return { adopted: doc.exists, available: doc.exists || (typeof uid === 'string' && hasSeat((await pilotRef(db, uid).get()).data())), plan: visiblePlan(readPlan(doc.data()), uid) };
 }
 
 async function previewSource(db: Firestore, tx: Transaction, uid: string, requested?: string): Promise<Preview> {
@@ -84,21 +90,24 @@ export async function adopt(db: Firestore, uid: string, body: unknown) {
   return committed.plan;
 }
 
-export async function projection(db: Firestore, uid: string) {
+export async function projection(db: Firestore, uid: FinancialScope) {
   const doc = await ownerPlan(db, uid).get();
   const plan = readPlan(doc.data());
   return { adopted: doc.exists, revision: plan.revision, ...individualProjection(plan) };
 }
 
-export async function planningSummary(db: Firestore, uid: string) {
-  const plan = readPlan((await ownerPlan(db, uid).get()).data());
+export async function planningSummary(db: Firestore, uid: FinancialScope) {
+  const plan = visiblePlan(readPlan((await ownerPlan(db, uid).get()).data()), uid);
   const ids = [...new Set(plan.goals.flatMap(g => g.allocations.map(a => a.holdingId)))];
-  const base = db.collection(dataNamespace + '/users/' + uid + '/' + householdPaths.holdings);
+  const base = financeRoot(db, uid).collection(householdPaths.holdings);
   const docs = ids.length ? await db.getAll(...ids.map(id => base.doc(id)), { fieldMask: ['amountPaise'] }) : [];
   const holdings = docs.flatMap(d => d.exists && Number.isSafeInteger(d.get('amountPaise')) ? [{ id: d.id, amountPaise: Number(d.get('amountPaise')) }] : []);
   const today = indiaDate();
   const month = today.slice(0, 7);
-  const owner = db.doc(dataNamespace + '/users/' + uid);
+  if (typeof uid !== 'string' && (!uid.view.tools.includes('income') || !uid.view.tools.includes('bills') || !uid.view.tools.includes('expenses'))) {
+    return { month, revision: plan.revision, cashAvailablePaise: null, ...planningForecasts(plan, holdings, month) };
+  }
+  const owner = financeRoot(db, uid);
   const limit = 2000;
   const [ledger, income, bills, payments] = await Promise.all([
     owner.collection('expenses').select('amount','date').limit(limit+1).get(),
@@ -115,11 +124,12 @@ export async function planningSummary(db: Firestore, uid: string) {
   return { month, revision: plan.revision, cashAvailablePaise:cash.known ? cash.left : null, ...planningForecasts(plan, holdings, month) };
 }
 
-export async function changePlanning(db: Firestore, uid: string, kind: 'goals' | 'schedules', method: string, id: string, version: string | undefined, body?: unknown) {
+export async function changePlanning(db: Firestore, uid: FinancialScope, kind: 'goals' | 'schedules', method: string, id: string, version: string | undefined, body?: unknown) {
   if (!version || !/^[1-9]\d{0,12}$/.test(version)) throw new ApiError(400, 'revision_required', 'Send the plan revision in If-Match.');
   const ref = ownerPlan(db, uid);
   return db.runTransaction(async tx => {
     const doc = await tx.get(ref);
+    await recheckWrite(db, uid, tx);
     if (!doc.exists) throw new ApiError(409, 'adoption_required', 'Start or transfer your plan in FinBuddy first.');
     const plan = readPlan(doc.data());
     if (plan.revision !== Number(version)) throw changed();
@@ -131,9 +141,12 @@ export async function changePlanning(db: Firestore, uid: string, kind: 'goals' |
       else plan.schedules = plan.schedules.filter(s => s.id !== id);
     } else if (kind === 'goals') {
       const input = method === 'POST' ? requestData(goalInput, body) : requestData(goalInput.partial(), body);
-      const updated = requestData(goal, { ...current, ...input, id });
+      const hideHoldings = typeof uid !== 'string' && !uid.view.tools.includes('savings');
+      if (hideHoldings && input.allocations?.length) throw profileUnavailable();
+      const prior = plan.goals.find(g => g.id === id);
+      const updated = requestData(goal, { ...current, ...input, ...(hideHoldings && prior ? { allocations: prior.allocations } : {}), id });
       if (input.allocations?.length) {
-        const holding = db.collection(dataNamespace + '/users/' + uid + '/' + householdPaths.holdings);
+        const holding = financeRoot(db, uid).collection(householdPaths.holdings);
         const docs = await tx.getAll(...input.allocations.map(a => holding.doc(a.holdingId)));
         if (docs.some(d => !d.exists)) throw new ApiError(409, 'holding_missing', 'Choose a current holding for each allocation.');
       }
@@ -145,6 +158,6 @@ export async function changePlanning(db: Firestore, uid: string, kind: 'goals' |
     plan.revision++;
     validatePlan(plan);
     tx.set(ref, plan);
-    return plan;
+    return visiblePlan(plan, uid);
   });
 }

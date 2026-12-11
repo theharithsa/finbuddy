@@ -35,7 +35,7 @@ export function useReceiptScan() {
       setSuggestions(next);
       switch (next.total.kind) {
         case 'found':
-          setStatus('Bill read. Review Amount and the other fields before saving.');
+          setStatus(next.date ? 'Bill read. Review the details before saving.' : 'Bill read. Check the expense date before saving.');
           break;
         case 'ambiguous':
           setStatus('The bill lists different totals. Check Amount against what you paid.');

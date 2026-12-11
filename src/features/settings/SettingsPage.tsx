@@ -14,7 +14,7 @@ const modes: { id: DisplayMode; label: string }[] = [
 
 type SettingsSection = 'preferences' | 'developer';
 
-export function SettingsPage({ user }: { user?: User }) {
+export function SettingsPage({ user, profile }: { user?: User; profile?: import('../../../api/shared/profiles').Profile }) {
   const [section, setSection] = useState<SettingsSection>('preferences');
   const developer = Boolean(user) && section === 'developer';
 
@@ -34,7 +34,7 @@ export function SettingsPage({ user }: { user?: User }) {
             </button>
           )}
         </nav>
-        {user && developer ? <DeveloperOptions key={user.uid} user={user} /> : <Preferences />}
+        {user && developer ? <DeveloperOptions key={user.uid} user={user} profile={profile} /> : <Preferences />}
       </div>
     </>
   );

@@ -5,14 +5,15 @@ import { z } from 'zod';
 import { documentId, tokenCreate, tokenInfo } from './contracts';
 import { ApiError } from './errors';
 import { accountCanAccess } from '../shared/environment';
+import { accessTo, unavailable } from './profile-access';
 import { dataNamespace, environment } from './deployment';
 
 const maxTokens = 10;
-const tokenPattern = /^fbp_([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/;
-const storedToken = tokenInfo.extend({ owner: documentId, digest: z.string().regex(/^[a-f0-9]{64}$/) });
+export const isApiToken = (value: string) => value.startsWith('fbp_') || value.startsWith('fbs_');
+const tokenPattern = /^fb[ps]_([a-f0-9]{32})\.([A-Za-z0-9_-]{43})$/;
+const storedToken = tokenInfo.extend({ owner: documentId, membershipKey: z.uuid().optional(), digest: z.string().regex(/^[a-f0-9]{64}$/) });
 const ownerTokens = z.object({ tokens: z.array(tokenInfo).max(maxTokens) });
 type Token = z.infer<typeof tokenInfo>;
-type Access = Token['access'];
 
 function isExpired(token: Token, now: number): boolean {
   return token.expiresAt !== null && Date.parse(token.expiresAt) <= now;
@@ -50,12 +51,14 @@ export function requireRecentSignIn(session: DecodedIdToken, now = Date.now()): 
   }
 }
 
-export async function authenticate(db: Firestore, auth: Auth, token: string, write: boolean, planning = false): Promise<UserRecord> {
+export async function authenticatePrincipal(db: Firestore, auth: Auth, token: string, write: boolean, planning = false, profileId?: string) {
   const parts = tokenPattern.exec(token);
   if (!parts) throw invalidToken();
-  const row = storedToken.safeParse((await db.collection(`${dataNamespace}/finbuddyApiTokens`).doc(parts[1]).get()).data());
+  const row = storedToken.safeParse((await tokenLookup(db, token.startsWith('fbs_')).doc(parts[1]).get()).data());
   if (!row.success || isExpired(row.data, Date.now()) ||
       !timingSafeEqual(Buffer.from(row.data.digest, 'hex'), Buffer.from(digest(token), 'hex'))) throw invalidToken();
+  if (row.data.profileId !== profileId) throw unavailable();
+  if (profileId && (await accessTo(db, profileId, row.data.owner)).key !== row.data.membershipKey) throw unavailable();
   if (planning && row.data.planning !== true) throw new ApiError(403, 'planning_scope_required', 'This token needs explicit planning access.');
   if (write && row.data.access !== 'read-write') {
     throw new ApiError(403, 'insufficient_access', 'This API token is read-only.');
@@ -69,7 +72,11 @@ export async function authenticate(db: Firestore, auth: Auth, token: string, wri
   }
   if (user.disabled || !accountCanAccess(environment, user.customClaims)
       || Date.parse(user.tokensValidAfterTime ?? '') > Date.parse(row.data.createdAt)) throw invalidToken();
-  return user;
+  return { user, membershipKey: row.data.membershipKey };
+}
+
+export async function authenticate(db: Firestore, auth: Auth, token: string, write: boolean, planning = false): Promise<UserRecord> {
+  return (await authenticatePrincipal(db, auth, token, write, planning)).user;
 }
 
 function readTokens(value: unknown): Token[] {
@@ -79,39 +86,56 @@ function active(tokens: Token[], now: number): Token[] {
   return tokens.filter((token) => !isExpired(token, now));
 }
 
+function tokenLookup(db: Firestore, shared: boolean) {
+  return db.collection(dataNamespace + (shared ? '/finbuddyProfileTokens' : '/finbuddyApiTokens'));
+}
+function tokenLists(db: Firestore, uid: string) {
+  return [
+    db.collection(dataNamespace + '/finbuddyDeveloper').doc(uid),
+    db.collection(dataNamespace + '/profileAccounts').doc(uid).collection('tokenLists').doc('issued'),
+  ] as const;
+}
 export async function listTokens(db: Firestore, uid: string): Promise<Token[]> {
-  const doc = await db.collection(`${dataNamespace}/finbuddyDeveloper`).doc(uid).get();
-  return active(readTokens(doc.data()), Date.now());
+  const docs = await db.getAll(...tokenLists(db, uid));
+  return active(docs.flatMap(doc => readTokens(doc.data())), Date.now());
 }
 
 export async function createToken(db: Firestore, uid: string, input: z.infer<typeof tokenCreate>) {
+  const shared = input.profileId !== undefined;
   const id = randomBytes(16).toString('hex');
-  const token = `fbp_${id}.${randomBytes(32).toString('base64url')}`;
+  const token = (shared ? 'fbs_' : 'fbp_') + id + '.' + randomBytes(32).toString('base64url');
   const now = Date.now();
-  const access: Access = input.access;
-  const expiresAt = input.days === null ? null : new Date(now + input.days * 86_400_000).toISOString();
-  const info = { id, name: input.name, access, ...(input.planning && { planning: true }), createdAt: new Date(now).toISOString(), expiresAt };
-  const owner = db.collection(`${dataNamespace}/finbuddyDeveloper`).doc(uid);
-  const lookup = db.collection(`${dataNamespace}/finbuddyApiTokens`);
-  await db.runTransaction(async (tx) => {
-    const all = readTokens((await tx.get(owner)).data());
-    const tokens = active(all, now);
-    if (tokens.length >= maxTokens) throw new ApiError(409, 'token_limit', 'Revoke a token before creating another.');
-    for (const old of all) {
-      if (isExpired(old, now)) tx.delete(lookup.doc(old.id));
+  const info: Token = {
+    id, name: input.name, access: input.access, createdAt: new Date(now).toISOString(),
+    expiresAt: input.days === null ? null : new Date(now + input.days * 86400000).toISOString(),
+    ...(input.profileId && { profileId: input.profileId }), ...(input.planning && { planning: true }),
+  };
+  await db.runTransaction(async tx => {
+    const grant = input.profileId ? await accessTo(db, input.profileId, uid, tx) : undefined;
+    if (grant && ((input.access === 'read-write' && grant.view.role === 'viewer') || (input.planning && !grant.view.tools.includes('finvision')))) throw unavailable();
+    const docs = await tx.getAll(...tokenLists(db, uid));
+    const all = docs.map(doc => readTokens(doc.data()));
+    if (active(all.flat(), now).length >= maxTokens) throw new ApiError(409, 'token_limit', 'Revoke a token before creating another.');
+    for (const [index, tokens] of all.entries()) {
+      const current = active(tokens, now);
+      const profileList = index === 1;
+      for (const expired of tokens.filter(t => isExpired(t, now))) tx.delete(tokenLookup(db, profileList).doc(expired.id));
+      if (profileList === shared) current.unshift(info);
+      if (profileList === shared || current.length !== tokens.length) tx.set(docs[index].ref, {tokens:current});
     }
-    tx.create(lookup.doc(id), { ...info, owner: uid, digest: digest(token) });
-    tx.set(owner, { tokens: [info, ...tokens] });
+    tx.create(tokenLookup(db, shared).doc(id), { ...info, owner: uid, ...(grant && { membershipKey: grant.key }), digest: digest(token) });
   });
   return { ...info, token };
 }
 
 export async function revokeToken(db: Firestore, uid: string, id: string): Promise<void> {
-  const owner = db.collection(`${dataNamespace}/finbuddyDeveloper`).doc(uid);
-  await db.runTransaction(async (tx) => {
-    const tokens = readTokens((await tx.get(owner)).data());
-    if (!tokens.some((token) => token.id === id)) return;
-    tx.delete(db.collection(`${dataNamespace}/finbuddyApiTokens`).doc(id));
-    tx.set(owner, { tokens: tokens.filter((token) => token.id !== id) });
+  await db.runTransaction(async tx => {
+    const docs = await tx.getAll(...tokenLists(db, uid));
+    for (const [index, doc] of docs.entries()) {
+      const tokens = readTokens(doc.data());
+      if (!tokens.some(token => token.id === id)) continue;
+      tx.delete(tokenLookup(db, index === 1).doc(id));
+      tx.set(doc.ref, {tokens:tokens.filter(token => token.id !== id)});
+    }
   });
 }

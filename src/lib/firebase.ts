@@ -213,7 +213,7 @@ export async function addExpenseToFirestore(userId: string, expense: NewExpense)
 }
 
 export async function updateExpenseInFirestore(userId: string, expenseId: string, expense: ExpenseUpdate): Promise<void> {
-  const { _removeReceipt, id: _id, ...fields } = expense;
+  const { _removeReceipt, id: _id, hasReceipt: _hasReceipt, createdBy: _createdBy, ...fields } = expense;
   if (fields.amount !== undefined) validateExpenseAmount(fields.amount);
   const updates: Record<string, string | number | string[] | FieldValue> = Object.fromEntries(
     Object.entries(fields).filter(([, value]) => value !== undefined),
