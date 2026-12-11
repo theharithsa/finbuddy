@@ -1,4 +1,4 @@
-import { syntheticReceiptImage } from '../tests/browser/receipt-fixtures.ts';
+import { syntheticDeliveryBill } from '../tests/browser/receipt-fixtures.ts';
 import { checkLibraryTabs } from '../tests/browser/library-tabs.ts';
 import { dataRoot, deploymentTargets, firebaseProject } from '../api/shared/environment.ts';
 import assert from 'node:assert/strict';
@@ -100,12 +100,13 @@ try {
       await page.getByRole('button', { name: 'Add expense', exact: true }).click();
       const add = page.getByRole('dialog', { name: 'Add expense', exact: true });
       currentCase = 'hosted-receipt-scan-app-' + width;
-      const syntheticBill = await syntheticReceiptImage(page, ['Zomato', 'Grand Total Rs. 24.50']);
+      const syntheticBill = await syntheticDeliveryBill(page);
       await add.getByLabel('Scan a bill').setInputFiles({ name: 'synthetic-bill.png', mimeType: 'image/png', buffer: syntheticBill });
-      await expect(add.getByLabel('Amount')).toHaveValue('24.50', { timeout: 65000 });
+      await expect(add.getByLabel('Amount')).toHaveValue('398.50', { timeout: 65000 });
       await expect(add.getByLabel('Category', { exact: true })).toHaveValue('Food & Dining');
       const appSelect = add.getByLabel('App or payment method');
-      await expect(appSelect).toHaveValue('Zomato');
+      await expect(add.getByLabel('Note')).toHaveValue('Lime Taco Kitchen');
+      await expect(appSelect).toHaveValue('');
       if (width === 1365) {
         await appSelect.selectOption({ label: 'Add a new app…' });
         await add.getByLabel('New app name').fill('Release Test Wallet');
@@ -125,6 +126,7 @@ try {
       await expect(edit.getByLabel('App or payment method')).toHaveValue('Release Test Wallet');
       await expect(edit.getByLabel(width === 1365 ? 'Replace receipt' : 'Scan a bill')).toBeVisible();
       passed.push('hosted-receipt-scan-app-' + width);
+      currentCase = 'browser-' + width + '-edit-saved-expense';
       await edit.getByLabel('Amount').fill('25.50');
       await edit.getByRole('button', { name: 'Save changes' }).click();
       await expect(edit).toHaveCount(0);

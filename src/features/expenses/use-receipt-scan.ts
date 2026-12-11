@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { suggestReceipt, type ExpenseExample, type ReceiptFields } from './receipt-suggestions';
+import { suggestReceipt, type ExpenseExample, type ReceiptSuggestions } from './receipt-suggestions';
 
 export function useReceiptScan() {
   const current = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [suggestions, setSuggestions] = useState<Partial<ReceiptFields>>({});
+  const [suggestions, setSuggestions] = useState<Partial<ReceiptSuggestions>>({});
   useEffect(() => () => current.current?.abort(), []);
 
   function reset(message = '') {
@@ -33,9 +33,20 @@ export function useReceiptScan() {
       if (current.current !== job || job.signal.aborted) return;
       const next = suggestReceipt(text, categories, apps, history);
       setSuggestions(next);
-      setStatus(Object.values(next).some(Boolean)
-        ? 'Bill read. Review the fields below before saving.'
-        : 'No clear details found. Enter the expense below or choose a clearer bill.');
+      switch (next.total.kind) {
+        case 'found':
+          setStatus('Bill read. Review Amount and the other fields before saving.');
+          break;
+        case 'ambiguous':
+          setStatus('The bill lists different totals. Check Amount against what you paid.');
+          break;
+        case 'foreign':
+          setStatus('This bill shows another currency. Enter the amount you paid in rupees.');
+          break;
+        case 'missing':
+          setStatus('The paid amount wasn’t clear. Check or enter Amount before saving.');
+          break;
+      }
     } catch {
       if (!job.signal.aborted) setStatus('Couldn’t read this bill. Enter the details below or choose another file.');
     } finally {

@@ -72,7 +72,8 @@
           ],
           "steps": [
             "Open Add expense and tap Choose file in the Scan a bill row. On a computer you can also drop the bill onto the row. Pick a clear JPEG, PNG, WebP or PDF up to 5 MB. To enter an expense by hand, type the rupee amount and choose a category.",
-            "Review the amount paid, bill date, shop name, category and app. The scanner reads English text; on a longer PDF it checks the first two pages and the last. If the total is unclear, enter the amount you actually paid. Turn off Attach this bill when saving to keep just the reviewed expense.",
+            "Check Amount against the final Paid row. For example, a ₹240 grand total with a ₹20 coupon and ₹220 marked Paid should fill ₹220. You can type during scanning. FinBuddy keeps your edits and offers a Use button if the bill shows a different amount. If the bill is unclear, enter the rupees you actually paid.",
+            "Review the bill date, shop name and category. Scanning reads English and checks the first two pages and the last page of a longer PDF. Turn off Attach this bill when saving to keep just the reviewed expense.",
             "Under More details, choose App or payment method. If yours is missing, choose Add a new app, type the name, then Save expense. The name appears in your list next time. Open Expenses and select the bill’s date range to find the saved entry."
           ],
           "figure": [
@@ -1022,6 +1023,15 @@
         }
       ],
       "releases": [
+        {
+          "version": "3.6.2",
+          "status": "Expenses · December 2026",
+          "title": "Scan the amount you actually paid",
+          "summary": "On delivery orders with a coupon, FinBuddy reads the final Paid row. It can also match a printed total to a separate price column. You can keep typing while the bill is read and choose the detected amount if you want to use it.",
+          "links": [
+            ["Scan and review an expense", "product.html#log-your-first-expense"]
+          ]
+        },
         {
           "version": "3.6.1",
           "status": "Expenses · December 2026",
