@@ -1039,6 +1039,16 @@
       ],
       "releases": [
         {
+          "version": "3.7.0",
+          "status": "Profiles and expenses · December 2026",
+          "title": "Share a household or business profile",
+          "summary": "Choose your photo to create a Household or Business profile with its own colour. Invite someone to view or edit selected tools while your Personal records stay private. When a bill has no clear payment date, choose the date before saving the expense.",
+          "links": [
+            ["Create and share a profile", "product.html#create-and-share-a-profile"],
+            ["Scan and review an expense", "product.html#log-your-first-expense"]
+          ]
+        },
+        {
           "version": "3.6.3",
           "status": "Expenses · December 2026",
           "title": "Put a scanned expense in the right month",
