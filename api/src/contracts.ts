@@ -76,9 +76,11 @@ export const paymentInput = z.union([
 ]);
 export const paymentResult = z.object({ status: z.enum(['recorded', 'already-recorded']), expenseId: documentId });
 export const profileOutput = z.object({ uid: z.string(), name: z.string().nullable(), email: z.string().nullable() });
+export const expenseAppInput = z.strictObject({ name: z.string().trim().min(1).max(80) });
+export const expenseAppView = z.object({ name: z.string(), category: z.string() });
 export const catalogOutput = z.object({
   categories: z.array(z.string()),
-  platforms: z.array(z.object({ name: z.string(), category: z.string() })),
+  platforms: z.array(expenseAppView),
   people: z.array(z.object({ id: documentId, name: z.string(), relationship: z.string() })),
 });
 export const summaryOutput = z.object({

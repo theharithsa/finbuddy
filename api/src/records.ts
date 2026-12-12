@@ -4,7 +4,8 @@ import { z } from 'zod';
 import { applyBillPayment, householdPaths, maxPaise } from '../shared/household';
 import { hasControlCharacters, paymentInput, paymentOutput, resource, resourceOutput, type ResourceName } from './contracts';
 import { ApiError, requestData } from './errors';
-import { customApp, expenseAppsCollection, expensePlatforms } from '../shared/expense-apps';
+import { DEFAULT_CATEGORIES, getDefaultPeople } from '../shared/catalog';
+import { appName, appKey, customApp, expenseAppsCollection, expensePlatforms } from '../shared/expense-apps';
 import { digest } from './tokens';
 import { financeRoot, recheckWrite, type FinancialScope } from './financial-scope';
 import { discardReceipt, sharedReceiptPath, type PreparedReceipt } from './profile-receipts';
@@ -39,6 +40,45 @@ function ownerCollection(db: Firestore, uid: FinancialScope, collection: string)
 export async function getExpensePlatforms(db: Firestore, uid: FinancialScope) {
   const snapshot = await ownerCollection(db, uid, expenseAppsCollection).get();
   return expensePlatforms(snapshot.docs.map((item) => item.get('name')));
+}
+
+export async function getExpenseCatalog(db: Firestore, scope: FinancialScope) {
+  const [platforms, categories, people] = await Promise.all([
+    getExpensePlatforms(db, scope),
+    ownerCollection(db, scope, resource('categories').collection).select('name').get(),
+    ownerCollection(db, scope, resource('people').collection).select('name', 'relationship').get(),
+  ]);
+  const names = new Set(DEFAULT_CATEGORIES.map((item) => item.name));
+  for (const category of categories.docs) {
+    const name: unknown = category.get('name');
+    if (typeof name === 'string' && name.trim()) names.add(name);
+  }
+  return {
+    categories: [...names], platforms,
+    people: [
+      ...getDefaultPeople().map(({ id, name, relationship }) => ({ id, name, relationship })),
+      ...people.docs.flatMap((doc) => {
+        const name: unknown = doc.get('name'), relationship: unknown = doc.get('relationship');
+        return typeof name === 'string' ? [{ id: doc.id, name, relationship: typeof relationship === 'string' ? relationship : '' }] : [];
+      }),
+    ],
+  };
+}
+
+export async function saveExpenseApp(db: Firestore, scope: FinancialScope, input: string) {
+  const name = appName(input);
+  if (!name) throw new ApiError(400, 'invalid_request', 'Enter a payment app name of up to 80 characters.');
+  const builtin = expensePlatforms([]).find((item) => appKey(item.name) === appKey(name));
+  if (builtin) return builtin;
+  const item = customApp(name);
+  if (!item) throw new ApiError(400, 'invalid_request', 'This payment app name is invalid.');
+  const ref = ownerCollection(db, scope, expenseAppsCollection).doc(item.id);
+  return db.runTransaction(async (tx) => {
+    await recheckWrite(db, scope, tx);
+    const saved = await tx.get(ref);
+    if (!saved.exists) tx.create(ref, { name });
+    return { name: appName(saved.get('name')) || name, category: 'General' };
+  });
 }
 
 function rememberApp(tx: Transaction, db: Firestore, uid: FinancialScope, resourceName: ResourceName, value: unknown) {

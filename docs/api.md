@@ -10,6 +10,26 @@ Open the profile you want to automate before generating a token. Developer Optio
 
 An account session manages profiles, invitations, members and archives. A member’s token follows their current tool permissions and role. Removal and archiving end its access, including after a subsequent invitation. In Personal, Developer Options lists every token you issued so you can revoke an unused token even after leaving the profile. Personal tokens continue to use the original paths. Shared FinVision starts empty and its API requires explicit planning access.
 
+### Find a profile and log an expense
+
+Use the same base URL as the site where you generated the token, such as `https://preprod.myfinbuddy.app/api/v1` on pre-production. These paths are relative to that base.
+
+1. Send a profile token to `GET /profiles`. Read `profiles[0].id`, `role` and `tools`. A profile token returns one active profile. A Firebase session returns the signed-in person’s profiles, archives and invitations.
+2. Use `GET /profiles/{profileId}` to check your current membership. The response contains the profile name, kind, colour, role and permitted tools. An owner can update the name, kind or colour with a session or their profile-bound read/write token. Send a partial body such as `{"name":"Family","color":"forest"}` to `PATCH /profiles/{profileId}`. Invitations, membership changes, archive and restore require the owner’s session.
+3. With Expenses access, request `GET /profiles/{profileId}/catalog` for this profile’s categories, people and payment methods. To remember an app in advance, send `{"name":"Metro card"}` to `POST /profiles/{profileId}/expense-apps`. Repeating the name returns the existing option. `GET /profiles/{profileId}/expense-apps` returns the choices shown in the expense form.
+4. Send an expense using a read/write token held by an owner or editor. Keep the same idempotency key if you retry the same expense. Use the returned `id` for subsequent reads and updates.
+
+```sh
+FINBUDDY_API_BASE=https://preprod.myfinbuddy.app/api/v1
+curl --fail-with-body "$FINBUDDY_API_BASE/profiles/$PROFILE_ID/expenses" \
+  -H "Authorization: Bearer $FINBUDDY_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: commute-2026-12-12" \
+  -d '{"amount":85,"category":"Transportation","description":"Metro commute","app":"Metro card","date":"2026-12-12"}'
+```
+
+A viewer can read permitted tools. A change to membership takes effect on the next request. Swagger lists the required tools on each profile finance operation. A `401` means sign-in or a valid token is required. A `403` means the profile, role, token rights or tool grant do not allow the operation.
+
 ## Endpoints
 
 All routes use `/api/v1`. Swagger is at `/api/v1/docs` and the machine-readable OpenAPI 3.1 document is at `/api/v1/openapi.json`.
@@ -30,7 +50,7 @@ The API uses the same account data as the workspace. Device-local appearance, de
 
 ## Authentication and requests
 
-Choose 7, 30, or 90 days, or **Never expires**. The default in Settings is 30 days. Send `days: null` in the create request for a non-expiring token. The API returns `expiresAt: null` for that token and a UTC timestamp for dated tokens. Both kinds can be revoked in Developer Options. Token generation requires a recent sign-in. A personal API token can access only the account that created it. Developer Options uses Firebase ID tokens and is the only route family that accepts them. The OpenAPI reference keeps Swagger authorization in memory for the current tab.
+Choose 7, 30, or 90 days, or **Never expires**. The default in Settings is 30 days. Send `days: null` in the create request for a non-expiring token. The API returns `expiresAt: null` for that token and a UTC timestamp for dated tokens. Both kinds can be revoked in Developer Options. Token generation requires a recent sign-in. A personal API token can access only the account that created it. Firebase sessions also work for profile management, shared finance routes and the documented FinVision operations. The OpenAPI reference keeps Swagger authorization in memory for the current tab.
 
 Send the token in the `Authorization: Bearer` header. Keep it in your integration's secret store. The API is same-origin for browsers and can be called by server-side HTTP clients.
 
@@ -39,7 +59,7 @@ curl --fail-with-body "$FINBUDDY_BASE_URL/api/v1/summary?month=2026-01" \
   -H "Authorization: Bearer $FINBUDDY_API_TOKEN"
 ```
 
-A create requires an `Idempotency-Key` header. The first successful create returns `201 Created`; repeating the key with the same body returns the same record with `200 OK`. A different body with the same key returns a conflict. Bill payments instead deduplicate by bill and due month. List routes support `limit` from 1 to 100 and an opaque `nextCursor`. IDs, dates and request sizes are validated. PATCH updates supplied fields.
+Creating a financial record requires an `Idempotency-Key` header. The first successful create returns `201 Created`; repeating the key with the same body returns the same record with `200 OK`. A different body with the same key returns a conflict. Bill payments instead deduplicate by bill and due month. List routes support `limit` from 1 to 100 and an opaque `nextCursor`. IDs, dates and request sizes are validated. PATCH updates supplied fields.
 
 Expense and budget amounts are in INR with up to two decimal places. Household and summary amounts use integer paise. The monthly summary reads a bounded set of records for the requested month and current holdings and budgets. Its remaining amount subtracts recorded expenses from recorded income. It does not subtract unpaid bills.
 

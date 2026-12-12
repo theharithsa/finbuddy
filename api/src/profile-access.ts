@@ -132,10 +132,12 @@ export async function editProfile(
   uid: string,
   id: string,
   input: Partial<z.infer<typeof profileInput>> & { archived?: boolean },
+  tokenGeneration?: string,
 ) {
   return db.runTransaction(async (tx) => {
     const profile = await getBook(db, id, tx);
     owner(profile, uid);
+    if (tokenGeneration && (profile.archived || profile.generation !== tokenGeneration || input.archived !== undefined)) throw unavailable();
     const ref = profileDoc(db, id);
     if (input.archived !== undefined && input.archived !== profile.archived) {
       const active = (await activeSlots(db, uid, tx)).filter((s) => s.id !== id);

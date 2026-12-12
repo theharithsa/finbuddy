@@ -13,15 +13,18 @@ import { SavingsPage } from '@/features/household/SavingsPage';
 import { HouseholdEditor, type Editor } from '@/features/household/HouseholdEditor';
 import { BillPaymentEditor } from '@/features/household/BillPaymentEditor';
 import { ExpenseEditor } from '@/features/expenses/ExpenseEditor';
+import { MoneyHome } from '@/features/household/MoneyHome';
+import { DeleteExpenseDialog } from '@/features/expenses/DeleteExpenseDialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { logOut } from '@/lib/firebase';
-import { monthRange, totalAmount } from '@/lib/finance-period';
+import { monthRange, shiftMonth } from '@/lib/finance-period';
 import { getAllCategories, getAllPeople, type Expense, type RecurringTemplate } from '@/lib/types';
-import { money, listBillOccurrences, type BillOccurrence } from '@/lib/household';
+import { monthlyCheckIn, type BillOccurrence } from '@/lib/household';
 import { useSharedData } from './useSharedData';
-import { SharedCatalog } from './SharedCatalog';
 import { profilePath, profileRequest, receiptBody } from './client';
+
+const SharedCatalog = lazy(() => import('./SharedCatalog'));
 
 const PlannerPage = lazy(() => import('@/features/finvision/PlannerPage'));
 interface Props {
@@ -41,6 +44,8 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
   } | null>(null);
   const [entry, setEntry] = useState<Editor | null>(null);
   const [payment, setPayment] = useState<BillOccurrence | null>(null);
+  const [deleting, setDeleting] = useState<Expense | null>(null);
+  const [homeMonth, setHomeMonth] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Expense | null>(null);
   const [receiptFile, setReceiptFile] = useState<{ url: string; pdf: boolean }>();
   const [receiptError, setReceiptError] = useState('');
@@ -54,16 +59,15 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
   const pages: WorkspacePage[] = ['home', 'settings'];
   if (can('expenses')) pages.push('expenses', 'categories', 'people', 'templates');
   if (can('budgets')) pages.push('budgets');
-  if (can('expenses') && can('budgets')) pages.push('dashboard');
+  if (can('expenses')) pages.push('dashboard');
   if (can('savings')) pages.push('savings');
   if (can('bills')) pages.push('bills');
   if (can('finvision')) pages.push('finvision');
   const page = pages.includes(navigation.page) ? navigation.page : 'home';
   const { data, ready, error } = useSharedData(user, profile, page, !!expense, revision, refreshAccess);
   const path = profilePath(profile.id);
-  const visibleIncome = data.income.filter((i) => i.date.startsWith(month));
-  const spent = Math.round(totalAmount(data.expenses.filter((e) => e.date.startsWith(month))) * 100);
-  const bills = listBillOccurrences(data.bills, data.payments, data.expenses, month, today);
+  const selectedMonth = page === 'home' ? homeMonth ?? currentMonth : currentMonth;
+  const { range: selectedRange, throughDate, income: visibleIncome, spentPaise: spent, bills, monthLabel } = monthlyCheckIn(selectedMonth, today, data.expenses, data);
   const categories = getAllCategories(data.categories),
     people = getAllPeople(data.people);
   const refresh = () => setRevision((v) => v + 1);
@@ -108,9 +112,10 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
         onNavigate={navigation.navigate}
         visiblePages={pages}
         onAddExpense={spendingButton}
+        addExpenseDisabled={!ready || Boolean(error)}
         account={{
           name: user.displayName || 'FinBuddy member',
-          photoUrl: user.photoURL ?? undefined,
+          photoUrl: user.providerData.find(({ providerId }) => providerId === 'google.com')?.photoURL || user.photoURL || undefined,
           profileMenu: menu,
           signingOut,
           onSignOut: () => {
@@ -133,101 +138,19 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
           <p role="status">Opening {profile.name}…</p>
         ) : (
           <>
-            {page === 'home' && (
-              <>
-                <header className="m3-page-heading">
-                  <div>
-                    <span className="m3-page-kicker">
-                      {profile.kind} ·{' '}
-                      {profile.role === 'viewer'
-                        ? 'Can view'
-                        : profile.role === 'owner'
-                          ? 'Owner'
-                          : 'Can edit'}
-                    </span>
-                    <h1>{profile.name}</h1>
-                    <p>
-                      {new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(
-                        new Date(month + '-15T12:00:00'),
-                      )}
-                    </p>
-                  </div>
-                </header>
-                <section className="profile-summary">
-                  {can('expenses') && (
-                    <article className="m3-panel">
-                      <span>Spent this month</span>
-                      <strong>{money(spent)}</strong>
-                      <Button variant="outline" onClick={() => navigation.navigate('expenses')}>
-                        View expenses
-                      </Button>
-                    </article>
-                  )}
-                  {can('income') && (
-                    <article className="m3-panel">
-                      <span>Income received</span>
-                      <strong>{money(visibleIncome.reduce((s, i) => s + i.amountPaise, 0))}</strong>
-                      {edit && (
-                        <Button variant="outline" onClick={() => setEntry({ kind: 'income' })}>
-                          Add income
-                        </Button>
-                      )}
-                    </article>
-                  )}
-                  {can('bills') && (
-                    <article className="m3-panel">
-                      <span>Scheduled bills</span>
-                      <strong>{bills.length}</strong>
-                      <Button variant="outline" onClick={() => navigation.navigate('bills')}>
-                        View bills
-                      </Button>
-                    </article>
-                  )}
-                  {can('savings') && (
-                    <article className="m3-panel">
-                      <span>Savings &amp; investments</span>
-                      <strong>{money(data.holdings.reduce((s, h) => s + h.amountPaise, 0))}</strong>
-                      <Button variant="outline" onClick={() => navigation.navigate('savings')}>
-                        View savings
-                      </Button>
-                    </article>
-                  )}
-                  {can('budgets') && (
-                    <article className="m3-panel">
-                      <span>Category limits</span>
-                      <Button variant="outline" onClick={() => navigation.navigate('budgets')}>
-                        View budgets
-                      </Button>
-                    </article>
-                  )}
-                  {can('finvision') && (
-                    <article className="m3-panel">
-                      <span>Goals &amp; deposits</span>
-                      <Button variant="outline" onClick={() => navigation.navigate('finvision')}>
-                        Open FinVision
-                      </Button>
-                    </article>
-                  )}
-                </section>
-                {can('income') && visibleIncome.length > 0 && (
-                  <section className="m3-panel profile-stack">
-                    <h2>Income entries</h2>
-                    {visibleIncome.map((i) => (
-                      <div className="profile-person" key={i.id}>
-                        <span>
-                          {i.name} · {money(i.amountPaise)}
-                        </span>
-                        {edit && (
-                          <Button variant="ghost" onClick={() => setEntry({ kind: 'income', entry: i })}>
-                            Edit income
-                          </Button>
-                        )}
-                      </div>
-                    ))}
-                  </section>
-                )}
-              </>
-            )}
+            {page === 'home' && <>
+              <MoneyHome profile={profile} monthLabel={monthLabel}
+                currentMonth={selectedMonth === currentMonth} today={throughDate}
+                income={visibleIncome} spentPaise={spent} bills={bills} holdings={data.holdings}
+                showIncome={can('income')} onEdit={edit ? setEntry : undefined}
+                onMonthChange={direction => setHomeMonth(shiftMonth(selectedMonth, direction))}
+                onExpenses={can('expenses') ? () => { setRange(selectedRange); navigation.navigate('expenses'); } : undefined}
+                onBills={can('bills') ? () => navigation.navigate('bills') : undefined}
+                onSavings={can('savings') ? () => navigation.navigate('savings') : undefined}
+                onPlanner={can('finvision') ? () => navigation.navigate('finvision') : undefined}
+              />
+              {can('budgets') && !can('expenses') && <Button variant="secondary" onClick={() => navigation.navigate('budgets')}>View budgets</Button>}
+            </>}
             {page === 'expenses' && (
               <Ledger
                 expenses={data.expenses}
@@ -242,16 +165,7 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
                   setReceiptError('');
                   setReceipt(item);
                 }}
-                onDelete={
-                  edit
-                    ? (e) => {
-                        if (window.confirm('Delete this expense from ' + profile.name + '?'))
-                          void save('/expenses/' + encodeURIComponent(e.id), 'DELETE').catch(() =>
-                            toast.error('Couldn’t delete this expense.'),
-                          );
-                      }
-                    : undefined
-                }
+                onDelete={edit ? setDeleting : undefined}
               />
             )}
             {page === 'dashboard' && (
@@ -261,36 +175,15 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
                 categories={categories}
                 month={month}
                 onMonthChange={setMonth}
-                onOpenLedger={() => navigation.navigate('expenses')}
-                onOpenBudgets={() => navigation.navigate('budgets')}
+                onOpenLedger={() => { setRange(monthRange(month)); navigation.navigate('expenses'); }}
+                showBudgets={can('budgets')}
+                onOpenBudgets={can('budgets') ? () => navigation.navigate('budgets') : undefined}
                 onAddExpense={spendingButton}
               />
             )}
-            {page === 'bills' &&
-              (can('expenses') ? (
-                <BillsPage
-                  bills={data.bills}
-                  occurrences={bills}
-                  today={today}
-                  onEdit={edit ? setEntry : undefined}
-                  onPay={edit ? setPayment : undefined}
-                />
-              ) : (
-                <section className="m3-panel profile-stack">
-                  <h1>Bill schedules</h1>
-                  {data.bills.map((b) => (
-                    <div key={b.id}>
-                      {b.name} · {money(b.amountPaise)} · {b.dueDate}{' '}
-                      {edit && (
-                        <Button variant="ghost" onClick={() => setEntry({ kind: 'bills', entry: b })}>
-                          Edit bill
-                        </Button>
-                      )}
-                    </div>
-                  ))}
-                  {edit && <Button onClick={() => setEntry({ kind: 'bills' })}>Add bill</Button>}
-                </section>
-              ))}
+            {page === 'bills' && <BillsPage bills={data.bills} occurrences={bills} today={today}
+              showPayments={can('expenses')} onEdit={edit ? setEntry : undefined}
+              onPay={edit && can('expenses') ? setPayment : undefined} />}
             {page === 'savings' && (
               <SavingsPage
                 holdings={data.holdings}
@@ -305,7 +198,7 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
                   profileId={profile.id}
                   readOnly={!edit}
                   holdings={data.holdings}
-                  month={month}
+                  month={currentMonth}
                   left={
                     can('expenses') && can('income') && can('bills') && visibleIncome.length
                       ? monthlyCash(visibleIncome, spent, bills).left
@@ -316,16 +209,16 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
               </Suspense>
             )}
             {(page === 'budgets' || page === 'categories' || page === 'people' || page === 'templates') && (
-              <SharedCatalog
+              <Suspense fallback={<p role="status">Opening library…</p>}><SharedCatalog
                 key={page}
                 page={page}
                 data={data}
                 canEdit={edit}
-                month={month}
+                user={user} profileId={profile.id}
                 seeSpending={can('expenses')}
                 save={save}
                 onLogTemplate={(t) => setExpense({ template: t, key: crypto.randomUUID() })}
-              />
+              /></Suspense>
             )}
           </>
         )}
@@ -341,6 +234,7 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
           initialDescription={expense.template?.description}
           customCategories={data.categories}
           people={data.people}
+          recentCategories={data.expenses.map(item => item.category)}
           history={data.expenses}
           onClose={() => setExpense(null)}
           onSave={async (values, file) => {
@@ -363,6 +257,8 @@ export default function SharedWorkspace({ user, profile, menu, refreshAccess }: 
           }}
         />
       )}
+      {deleting && <DeleteExpenseDialog mainRef={main} onClose={() => setDeleting(null)}
+        onDelete={() => save('/expenses/' + encodeURIComponent(deleting.id), 'DELETE')} />}
       {entry && (
         <HouseholdEditor
           uid={user.uid}
