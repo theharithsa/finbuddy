@@ -125,6 +125,7 @@ export function DeveloperOptions({ user, profile }: { user: User; profile?: impo
         <p>Tokens created here access {profile?.name ?? 'Personal'}. Start with read-only access.</p>
       </div>
       {profile && <label className="m3-field"><span>Profile ID for API requests</span><input readOnly value={profile.id} onFocus={event=>event.currentTarget.select()}/></label>}
+      {profile && <p>With a profile token, call <code>GET /api/v1/profiles</code> to find this profile and its tools. Use its ID in the Profile finances routes in Swagger.</p>}
       <a href="/api/v1/docs" target="_blank" rel="noopener noreferrer">Open Swagger API reference</a>
       <form className="developer-form" ref={form} onSubmit={create}>
         <label className="m3-field"><span>Token name</span><input name="name" placeholder="Monthly expense export" maxLength={60} required /></label>

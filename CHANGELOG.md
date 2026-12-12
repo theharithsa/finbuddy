@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-12
+
+- Household and Business use the Personal monthly check-in, expense controls and libraries. Shared members see the tools and actions their role permits.
+- Profile tokens can discover their own workspace, read current permissions and manage saved payment apps. The expense catalog includes custom categories and people from the selected workspace.
+
 ## [3.7.0] - 2026-12-11
 
 - Switch between Personal and separate Household or Business profiles from the account photo. Pick a colour and share selected tools with a viewer or editor.

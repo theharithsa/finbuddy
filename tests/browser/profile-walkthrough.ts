@@ -1,29 +1,62 @@
 import { expect, type Page } from '@playwright/test';
 
-export async function profileWalkthrough(owner: Page, guest: Page, guestEmail: string, name: string) {
+export async function profileWalkthrough(owner: Page, guest: Page, guestEmail: string, name: string, kind: 'Household' | 'Business' = 'Business') {
   const verify = expect.configure({ timeout: 20000 });
   const switcher = (page: Page) => page.getByRole('button', { name: /^Switch profile, current profile/ });
   async function menu(page: Page, item: string) {
     await switcher(page).click();
     await page.getByRole('menuitem', { name: item, exact: true }).click();
   }
+  async function more(page: Page, label: string) {
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    await page.getByRole('dialog', { name: 'More' }).getByRole('button', { name: new RegExp('^' + label) }).click();
+  }
   await menu(owner, 'Add profile');
   const add = owner.getByRole('dialog', { name: 'Add profile' });
   await add.getByLabel('Profile name').fill(name);
-  await add.getByLabel('Profile type').selectOption('Business');
+  await add.getByLabel('Profile type').selectOption(kind);
   await add.getByLabel('Profile colour').selectOption('jade');
   await add.getByRole('button', { name: 'Create profile' }).click();
   await verify(owner.getByRole('heading', { name, exact: true })).toBeVisible();
+  const month = owner.getByRole('group', { name: 'Summary month' });
+  await expect(owner.getByRole('region', { name: 'Monthly money summary' })).toBeVisible();
+  await expect(owner.getByText('Left after bills', { exact: true })).toBeVisible();
+  await month.getByRole('button', { name: 'Previous month' }).click();
+  await month.getByRole('button', { name: 'Next month' }).click();
+  await expect(month.getByRole('button', { name: 'Next month' })).toBeDisabled();
+  await more(owner, 'Categories');
+  await owner.getByRole('button', { name: 'Create Category', exact: true }).click();
+  const categoryForm = owner.getByRole('dialog', { name: 'Create Custom Category' });
+  await expect(categoryForm.getByText('Share with community')).toHaveCount(0);
+  await categoryForm.getByLabel('Category Name').fill('Team meals');
+  await categoryForm.getByRole('button', { name: 'Create Category', exact: true }).click();
+  await expect(owner.getByText('Team meals', { exact: true })).toBeVisible();
+  await owner.getByRole('button', { name: 'FinBuddy home' }).click();
   await owner.getByRole('button', { name: 'View expenses' }).click();
   await expect(owner.getByRole('heading', { name: 'No expenses in this period' })).toBeVisible();
   await owner.getByRole('button', { name: 'Add expense', exact: true }).click();
   const form = owner.getByRole('dialog', { name: 'Add expense', exact: true });
   await form.getByLabel('Amount').fill('249.50');
-  await form.getByLabel('Category', { exact: true }).selectOption('Food & Dining');
+  await form.getByLabel('Category', { exact: true }).selectOption('Team meals');
   const note = 'Studio lunch ' + name;
   await form.getByLabel('Note', { exact: false }).fill(note);
   await form.getByRole('button', { name: 'Save expense' }).click();
   await expect(owner.getByRole('button', { name: 'Edit expense: ' + note })).toBeVisible();
+  await owner.getByRole('button', { name: 'Actions for ' + note }).click();
+  await owner.getByRole('menuitem', { name: 'Delete expense' }).click();
+  const deletion = owner.getByRole('alertdialog', { name: 'Delete expense?' });
+  await deletion.getByRole('button', { name: 'Cancel' }).click();
+  await expect(owner.getByText(note, { exact: true })).toBeVisible();
+  await more(owner, 'Recurring');
+  await expect(owner.getByRole('heading', { name: 'Recurring templates', exact: true })).toBeVisible();
+  await owner.getByRole('main').getByRole('button', { name: 'Add', exact: true }).first().click();
+  await expect(form.getByLabel('Amount')).not.toHaveValue('');
+  await expect(form.getByText(name, { exact: true })).toBeVisible();
+  await owner.keyboard.press('Escape');
+  await more(owner, 'People');
+  await expect(owner.getByText('Myself', { exact: true })).toBeVisible();
+  await more(owner, 'Budgets');
+  await expect(owner.getByRole('heading', { name: 'Category budgets' })).toBeVisible();
   await menu(owner, 'Manage profile');
   const manage = owner.getByRole('dialog', { name: 'Manage ' + name });
   await manage.getByLabel('Their email address').fill(guestEmail);
@@ -40,6 +73,14 @@ export async function profileWalkthrough(owner: Page, guest: Page, guestEmail: s
   await verify(accept).toBeVisible();
   await accept.click();
   await expect(guest.getByRole('heading', { name, exact: true })).toBeVisible();
+  await expect(guest.getByText('Left after bills', { exact: true })).toHaveCount(0);
+  await more(guest, 'Overview');
+  await expect(guest.getByRole('heading', { name: 'Spending insights' })).toBeVisible();
+  await expect(guest.getByText('Monthly budget', { exact: true })).toHaveCount(0);
+  await more(guest, 'Categories');
+  await expect(guest.getByText('Team meals', { exact: true })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Create Category', exact: true })).toHaveCount(0);
+  await guest.getByRole('button', { name: 'FinBuddy home' }).click();
   await guest.getByRole('button', { name: 'View expenses' }).click();
   await expect(guest.getByText(note, { exact: true })).toBeVisible();
   await expect(guest.getByRole('button', { name: 'Add expense', exact: true })).toHaveCount(0);
@@ -54,6 +95,20 @@ export async function profileWalkthrough(owner: Page, guest: Page, guestEmail: s
   await menu(guest, name);
   await expect(guest.getByRole('heading', { name, exact: true })).toBeVisible();
   await menu(owner, 'Manage profile');
+  const member = manage.locator('details').filter({ hasText: 'Can view' }).first();
+  await member.locator('summary').click();
+  await member.getByRole('combobox', { name: 'Permission', exact: true }).selectOption('editor');
+  await member.getByRole('button', { name: 'Save permissions' }).click();
+  await verify(manage.locator('summary').filter({ hasText: 'Can edit' })).toBeVisible();
+  await guest.reload();
+  await verify(guest.getByRole('button', { name: 'View expenses' })).toBeVisible();
+  await guest.getByRole('button', { name: 'View expenses' }).click();
+  await guest.getByRole('button', { name: 'Edit expense: ' + note }).click();
+  const editExpense = guest.getByRole('dialog', { name: 'Edit expense' });
+  await editExpense.getByLabel('Amount').fill('252.50');
+  await editExpense.getByRole('button', { name: 'Save changes' }).click();
+  await expect(editExpense).toHaveCount(0);
+  await expect(guest.getByRole('button', { name: 'Edit expense: ' + note })).toContainText('252.50');
   owner.once('dialog', (dialog) => dialog.accept());
   await manage.getByRole('button', { name: 'Archive profile' }).click();
   await expect(switcher(owner)).toHaveAccessibleName('Switch profile, current profile Personal');

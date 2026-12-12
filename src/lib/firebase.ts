@@ -6,7 +6,7 @@ import { initializeApp, FirebaseError } from 'firebase/app';
 import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged, User, sendSignInLinkToEmail, signInWithEmailLink, isSignInWithEmailLink, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, updateProfile } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, writeBatch, type WriteBatch, collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc, query, where, orderBy, onSnapshot, increment, deleteField, type FieldValue, Unsubscribe } from 'firebase/firestore';
 import { getStorage, connectStorageEmulator, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
-import type { Budget, Expense, Person } from './types';
+import type { Budget, Expense, Person, RecurringTemplate } from './types';
 
 // Both Hosting targets share this Firebase app; paths select the data environment.
 const sharedFirebaseConfig = {
@@ -310,6 +310,10 @@ export const addTemplateToFirestore = async (userId: string, template: any): Pro
     throw new Error('Failed to save template. Please try again.', { cause: error });
   }
 };
+
+export async function updateTemplateInFirestore(userId: string, id: string, fields: Omit<RecurringTemplate, 'id' | 'createdAt'>) {
+  await updateDoc(doc(db, `${firestoreRoot}/users`, userId, 'templates', id), fields);
+}
 
 export const deleteTemplateFromFirestore = async (userId: string, templateId: string): Promise<void> => {
   try {

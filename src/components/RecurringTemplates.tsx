@@ -22,8 +22,12 @@ import { toast } from 'sonner';
 import { AddExpenseModal } from '@/components/AddExpenseModal';
 
 interface RecurringTemplatesProps {
+  readOnly?: boolean;
+  amountStorageKey?: string;
+  onUseTemplate?: (template: RecurringTemplate) => void;
+  onUpdateTemplate: (id: string, fields: Omit<RecurringTemplate, 'id' | 'createdAt'>) => Promise<void>;
   userTemplates: RecurringTemplate[];
-  onAddExpense: (expenseData: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
+  onAddExpense?: (expenseData: Omit<Expense, 'id' | 'createdAt'>) => Promise<void>;
   onAddTemplate: (template: Omit<RecurringTemplate, 'id' | 'createdAt'>) => Promise<void>;
   onDeleteTemplate: (templateId: string) => Promise<void>;
   customCategories?: CustomCategory[];
@@ -63,7 +67,7 @@ const starterTemplateIcons: Readonly<Record<string, ItemIconName | undefined>> =
   'income-tax': 'receipt',
 };
 
-export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate, onDeleteTemplate, customCategories = [], customPeople = [], publicPeople = [] }: RecurringTemplatesProps) {
+export function RecurringTemplates({ userTemplates, readOnly = false, amountStorageKey = 'finbuddy-template-custom-amounts', onUseTemplate, onUpdateTemplate, onAddExpense, onAddTemplate, onDeleteTemplate, customCategories = [], customPeople = [], publicPeople = [] }: RecurringTemplatesProps) {
   const allCategories = getAllCategories(customCategories);
   const templates = [...DEFAULT_RECURRING_TEMPLATES, ...userTemplates];
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -79,7 +83,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
 
   // Custom amounts for default templates (stored in localStorage)
   const [customAmounts, setCustomAmounts] = useState<Record<string, number>>(() => {
-    const saved = localStorage.getItem('finbuddy-template-custom-amounts');
+    const saved = localStorage.getItem(amountStorageKey);
     return saved ? JSON.parse(saved) : {};
   });
 
@@ -89,8 +93,8 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
 
   // Save custom amounts to localStorage
   useEffect(() => {
-    localStorage.setItem('finbuddy-template-custom-amounts', JSON.stringify(customAmounts));
-  }, [customAmounts]);
+    localStorage.setItem(amountStorageKey, JSON.stringify(customAmounts));
+  }, [amountStorageKey, customAmounts]);
 
   // Form state
   const [formData, setFormData] = useState<{ name: string; amount: string; category: string; description: string; frequency: RecurringTemplate['frequency'] }>({
@@ -164,9 +168,9 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
 
     setIsLoading(true);
     try {
-      // For updates, we delete the old and create new (since we don't have update function)
-      await onDeleteTemplate(editingTemplate.id);
-      await onAddTemplate({
+
+
+      await onUpdateTemplate(editingTemplate.id, {
         name: formData.name,
         amount: parseFloat(formData.amount),
         category: formData.category,
@@ -206,6 +210,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
   const handleUseTemplate = (template: RecurringTemplate) => {
     // Open AddExpenseModal with template values pre-filled (use custom amount if set)
     const amount = getTemplateAmount(template);
+    if (onUseTemplate) { onUseTemplate({ ...template, amount }); return; }
     setSelectedTemplateForExpense({ ...template, amount });
     setShowAddExpenseModal(true);
   };
@@ -285,12 +290,12 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
         </div>
 
         <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
-          <DialogTrigger asChild>
+          {!readOnly && (<DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
               Create Template
             </Button>
-          </DialogTrigger>
+          </DialogTrigger>)}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
@@ -388,7 +393,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
               <h4 className="font-medium text-sm">Smart Bill Management</h4>
               <p className="text-xs text-muted-foreground">
                 Use templates to quickly log recurring expenses like rent, utilities, and subscriptions.
-                Click any template below to instantly add it to your expenses with today's date.
+                {readOnly ? 'Browse the amounts and categories used in this profile.' : 'Choose a template, review the amount and date, then save the expense.'}
               </p>
             </div>
           </div>
@@ -414,7 +419,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
                       </div>
                     </div>
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {!template.isDefault && (
+                      {!readOnly && !template.isDefault && (
                         <>
                           <Button
                             size="icon"
@@ -448,14 +453,14 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
                     <div className="text-sm text-muted-foreground">
                       {template.description}
                     </div>
-                    <Button
+                    {!readOnly && (<Button
                       size="sm"
                       className="w-full"
                       onClick={() => handleUseTemplate(template)}
                     >
                       <Receipt className="w-4 h-4 mr-2" />
                       Add Expense
-                    </Button>
+                    </Button>)}
                   </div>
                 </CardContent>
               </Card>
@@ -493,7 +498,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
             <div className="col-span-2">Category</div>
             <div className="col-span-2 text-right">Amount</div>
             <div className="col-span-2 text-center">Frequency</div>
-            <div className="col-span-2 text-right">Actions</div>
+            {!readOnly && (<div className="col-span-2 text-right">Actions</div>)}
           </div>
 
           {/* Table Body */}
@@ -520,7 +525,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
 
                   {/* Amount - Editable */}
                   <div className="col-span-2 text-right">
-                    {editingAmountId === template.id ? (
+                    {readOnly ? <span className="font-semibold">{formatCurrency(getTemplateAmount(template))}</span> : editingAmountId === template.id ? (
                       <div className="flex items-center justify-end gap-1">
                         <Input
                           type="number"
@@ -562,7 +567,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
                   </div>
 
                   {/* Actions */}
-                  <div className="col-span-2 flex items-center justify-end gap-2">
+                  {!readOnly && (<div className="col-span-2 flex items-center justify-end gap-2">
                     {customAmounts[template.id] && (
                       <Button
                         size="icon"
@@ -591,7 +596,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
                       <Plus className="w-4 h-4 mr-1" />
                       Add
                     </Button>
-                  </div>
+                  </div>)}
                 </div>
               ))
             ) : (
@@ -614,21 +619,21 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
               <p className="text-muted-foreground mb-4">
                 Create templates for recurring expenses like bills and subscriptions to log them quickly.
               </p>
-              <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
+              {!readOnly && (<Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
                 <DialogTrigger asChild>
                   <Button>
                     <Plus className="w-4 h-4 mr-2" />
                     Create Your First Template
                   </Button>
                 </DialogTrigger>
-              </Dialog>
+              </Dialog>)}
             </div>
           </CardContent>
         </Card>
       )}
 
       {/* AddExpenseModal for editing template values before adding */}
-      <AddExpenseModal
+      {onAddExpense && !onUseTemplate && (<AddExpenseModal
         isOpen={showAddExpenseModal}
         onClose={handleAddExpenseModalClose}
         onAddExpense={onAddExpense}
@@ -638,7 +643,7 @@ export function RecurringTemplates({ userTemplates, onAddExpense, onAddTemplate,
         initialAmount={selectedTemplateForExpense?.amount.toString() || ''}
         initialCategory={selectedTemplateForExpense?.category || ''}
         initialDescription={selectedTemplateForExpense?.description || ''}
-      />
+      />)}
     </div>
   );
 }

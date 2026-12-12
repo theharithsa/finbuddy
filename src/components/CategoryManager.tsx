@@ -22,12 +22,13 @@ import { type CustomCategory, DEFAULT_CATEGORIES } from '@/lib/types';
 import { toast } from 'sonner';
 
 interface CategoryManagerProps {
+  readOnly?: boolean;
   customCategories: CustomCategory[];
   publicCategories: CustomCategory[];
   onAddCategory: (category: Omit<CustomCategory, 'id' | 'createdAt' | 'userId'>) => Promise<void>;
   onUpdateCategory: (categoryId: string, category: Partial<CustomCategory>) => Promise<void>;
   onDeleteCategory: (categoryId: string) => Promise<void>;
-  onAdoptCategory: (category: CustomCategory) => Promise<void>;
+  onAdoptCategory?: (category: CustomCategory) => Promise<void>;
 }
 
 const DEFAULT_RECORD_COLOR = 'oklch(0.65 0.2 40)';
@@ -38,6 +39,7 @@ export function CategoryManager({
   onAddCategory,
   onUpdateCategory,
   onDeleteCategory,
+  readOnly = false,
   onAdoptCategory
 }: CategoryManagerProps) {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -164,7 +166,7 @@ export function CategoryManager({
 
   const handleAdoptCategory = async (category: CustomCategory) => {
     try {
-      await onAdoptCategory(category);
+      await onAdoptCategory?.(category);
       toast.success(`Added "${category.name}" to your categories`);
     } catch (error: any) {
       console.error('Error adopting category:', error);
@@ -202,12 +204,12 @@ export function CategoryManager({
         </div>
 
         <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
-          <DialogTrigger asChild>
+          {!readOnly && (<DialogTrigger asChild>
             <Button>
               <Plus className="w-4 h-4 mr-2" />
               Create Category
             </Button>
-          </DialogTrigger>
+          </DialogTrigger>)}
           <DialogContent className="max-w-md">
             <DialogHeader>
               <DialogTitle>
@@ -216,8 +218,8 @@ export function CategoryManager({
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <label className="text-sm font-medium">Category Name *</label>
-                <Input
+                <label htmlFor="expense-category-name" className="text-sm font-medium">Category Name *</label>
+                <Input id="expense-category-name"
                   placeholder="e.g., Pet Care"
                   value={formData.name}
                   onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
@@ -226,7 +228,7 @@ export function CategoryManager({
               
               <ItemIconPicker value={formData.icon} options={categoryIcons} onChange={(icon) => setFormData(prev => ({ ...prev, icon }))} />
 
-              <div className="flex items-center justify-between">
+              {onAdoptCategory && (<div className="flex items-center justify-between">
                 <div>
                   <label className="text-sm font-medium">Share with community</label>
                   <p className="text-xs text-muted-foreground">Allow others to use this category</p>
@@ -235,7 +237,7 @@ export function CategoryManager({
                   checked={formData.isPublic}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isPublic: checked }))}
                 />
-              </div>
+              </div>)}
               
               <div className="flex gap-2 pt-4">
                 <Button 
@@ -255,7 +257,7 @@ export function CategoryManager({
       </header>
 
       <Tabs defaultValue="my-categories" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
+        {onAdoptCategory && (<TabsList className="grid w-full grid-cols-2 max-w-md">
           <TabsTrigger value="my-categories" className="flex items-center gap-2">
             <User className="w-4 h-4" />
             My Categories
@@ -264,7 +266,7 @@ export function CategoryManager({
             <Globe className="w-4 h-4" />
             Community
           </TabsTrigger>
-        </TabsList>
+        </TabsList>)}
 
         <TabsContent value="my-categories" className="space-y-4">
           {/* Default Categories */}
@@ -308,7 +310,7 @@ export function CategoryManager({
                               )}
                             </div>
                           </div>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {!readOnly && (<div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                             <Button
                               size="icon"
                               variant="ghost"
@@ -327,7 +329,7 @@ export function CategoryManager({
                             >
                               <Trash className="w-4 h-4" />
                             </Button>
-                          </div>
+                          </div>)}
                         </div>
                       </CardHeader>
                     </Card>
@@ -346,14 +348,14 @@ export function CategoryManager({
                   <p className="text-muted-foreground mb-4">
                     Create custom categories to better organize your expenses beyond the defaults.
                   </p>
-                  <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
+                  {!readOnly && (<Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
                     <DialogTrigger asChild>
                       <Button>
                         <Plus className="w-4 h-4 mr-2" />
                         Create Your First Category
                       </Button>
                     </DialogTrigger>
-                  </Dialog>
+                  </Dialog>)}
                 </div>
               </CardContent>
             </Card>

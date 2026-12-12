@@ -12,6 +12,7 @@ interface OverviewProps {
   month: string;
   onMonthChange: (month: string) => void;
   onOpenLedger: () => void;
+  showBudgets?: boolean;
   onOpenBudgets?: () => void;
   onAddExpense?: () => void;
 }
@@ -20,7 +21,7 @@ function InsightTile({ icon, title, value, detail }: { icon: ReactNode; title: s
   return <article className="m3-stat m3-insight-tile">{icon}<span>{title}</span><strong>{value}</strong><small>{detail}</small></article>;
 }
 
-export function Overview({ expenses, budgets, categories, month, onMonthChange, onOpenLedger, onOpenBudgets, onAddExpense }: OverviewProps) {
+export function Overview({ expenses, budgets, categories, month, onMonthChange, onOpenLedger, showBudgets = true, onOpenBudgets, onAddExpense }: OverviewProps) {
   const { from, to, current, spent, elapsedDays, comparison } = spendingWindow(expenses, month);
   const cap = budgets.reduce((total, budget) => total + Math.round(budget.limit * 100), 0) / 100;
   const budgetCategories = new Set(budgets.map((budget) => budget.category));
@@ -60,8 +61,12 @@ export function Overview({ expenses, budgets, categories, month, onMonthChange, 
 
       <div className="m3-overview-stats">
         <article className="m3-stat m3-stat-highlight"><ArrowDownRight size={19} /><span>Total spent</span><strong>{formatCurrency(spent)}</strong><small>All expenses this month</small></article>
-        <article className="m3-stat"><Wallet size={19} /><span>Monthly budget</span><strong>{cap > 0 ? formatCurrency(cap) : '—'}</strong>{onOpenBudgets && <button className="m3-inline-action" onClick={onOpenBudgets}>{cap > 0 ? 'Manage limits' : 'Set your budget'} <ArrowRight size={13} /></button>}</article>
-        <article className="m3-stat m3-stat-tertiary"><CircleGauge size={19} /><span>{cap > 0 && remaining < 0 ? 'Over budget' : 'Budget remaining'}</span><strong>{cap > 0 ? formatCurrency(Math.abs(remaining)) : '—'}</strong><small>Budgeted categories only</small></article>
+        {showBudgets && (
+          <article className="m3-stat"><Wallet size={19} /><span>Monthly budget</span><strong>{cap > 0 ? formatCurrency(cap) : '—'}</strong>{onOpenBudgets && <button className="m3-inline-action" onClick={onOpenBudgets}>{cap > 0 ? 'Manage limits' : 'Set your budget'} <ArrowRight size={13} /></button>}</article>
+        )}
+        {showBudgets && (
+          <article className="m3-stat m3-stat-tertiary"><CircleGauge size={19} /><span>{cap > 0 && remaining < 0 ? 'Over budget' : 'Budget remaining'}</span><strong>{cap > 0 ? formatCurrency(Math.abs(remaining)) : '—'}</strong><small>Budgeted categories only</small></article>
+        )}
       </div>
 
       <section aria-labelledby="spending-insights">

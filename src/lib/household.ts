@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { monthRange } from '@/lib/finance-period';
+import { monthRange, periodExpenses, totalAmount } from '@/lib/finance-period';
 import { formatCurrency, type Expense } from '@/lib/types';
 
 import { currentOccurrences, billSchema, holdingSchema, incomeSchema, maxPaise, paymentSchema } from '../../api/shared/household';
@@ -37,6 +37,17 @@ export interface BillOccurrence {
   bill: Bill;
   dueDate: string;
   expense?: Expense;
+}
+
+export function monthlyCheckIn(month: string, today: string, expenses: Expense[], household: Pick<Household, 'income' | 'bills' | 'payments'>) {
+  const range = monthRange(month);
+  const throughDate = month === today.slice(0, 7) ? today : range.to;
+  const income = household.income.filter(({ date }) => date >= range.from && date <= throughDate)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const spentPaise = Math.round(totalAmount(periodExpenses(expenses, range.from, throughDate)) * 100);
+  const bills = listBillOccurrences(household.bills, household.payments, expenses, month, throughDate);
+  const monthLabel = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date(range.from + 'T12:00:00'));
+  return { range, throughDate, income, spentPaise, bills, monthLabel };
 }
 
 export function listBillOccurrences(

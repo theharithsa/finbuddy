@@ -11,11 +11,12 @@ interface BillsPageProps {
   bills: Bill[];
   occurrences: BillOccurrence[];
   today: string;
+  showPayments?: boolean;
   onEdit?: (editor: Editor) => void;
   onPay?: (occurrence: BillOccurrence) => void;
 }
 
-export function BillsPage({ bills, occurrences, today, onEdit, onPay }: BillsPageProps) {
+export function BillsPage({ bills, occurrences, today, showPayments = true, onEdit, onPay }: BillsPageProps) {
   const unpaid = occurrences.filter(({ expense }) => !expense);
   const paid = occurrences.filter(({ expense }) => Boolean(expense));
   const visible = new Set(occurrences.map(({ bill }) => bill.id));
@@ -26,7 +27,7 @@ export function BillsPage({ bills, occurrences, today, onEdit, onPay }: BillsPag
       <li className="money-bill-row" key={billPaymentKey(bill.id, dueDate)}>
         <div className="money-bill-label">
           <strong>{bill.name}</strong>
-          <small>{formatDate(dueDate)} · {repeatLabel[bill.repeat]}{!expense && dueDate < today ? ' · Overdue' : ''}</small>
+          <small>{formatDate(dueDate)} · {repeatLabel[bill.repeat]}{showPayments && !expense && dueDate < today ? ' · Overdue' : ''}</small>
         </div>
         <strong>{expense ? formatCurrency(expense.amount) : money(bill.amountPaise)}</strong>
         <div className="money-bill-actions">
@@ -40,14 +41,14 @@ export function BillsPage({ bills, occurrences, today, onEdit, onPay }: BillsPag
   return (
     <>
       <header className="m3-page-heading">
-        <div><span className="m3-page-kicker">On the calendar</span><h1>Bills &amp; EMIs</h1><p>See what’s coming up and mark each bill as you pay it.</p></div>
+        <div><span className="m3-page-kicker">On the calendar</span><h1>Bills &amp; EMIs</h1><p>{onPay ? 'See what’s coming up and mark each bill as you pay it.' : 'See the bills scheduled here.'}</p></div>
         {onEdit && <Button onClick={() => onEdit({ kind: 'bills' })}><Plus size={18} /> Add bill</Button>}
       </header>
 
       <section className="money-page-list">
         <header className="money-panel-heading">
           <span className="m3-row-icon"><CalendarDays size={21} /></span>
-          <div><h2>Still to pay</h2><p>{unpaid.length ? money(unpaid.reduce((sum, { bill }) => sum + bill.amountPaise, 0)) + ' expected' : 'You’re caught up on the bills shown here.'}</p></div>
+          <div><h2>{showPayments ? 'Still to pay' : 'Scheduled this month'}</h2><p>{!showPayments ? 'Payment status is available to members with Expenses access.' : unpaid.length ? money(unpaid.reduce((sum, { bill }) => sum + bill.amountPaise, 0)) + ' expected' : 'You’re caught up on the bills shown here.'}</p></div>
         </header>
         {unpaid.length > 0 && <ul className="money-bill-list">{unpaid.map(billRow)}</ul>}
         {!bills.length && <p className="money-quiet">Start with a bill you know is coming. Rent, electricity, or an EMI are good places to begin.</p>}

@@ -19,6 +19,7 @@ import {
   updateBudgetInFirestore,
   deleteBudgetFromFirestore,
   addTemplateToFirestore,
+  updateTemplateInFirestore,
   deleteTemplateFromFirestore,
   addCustomCategoryToFirestore,
   updateCustomCategoryInFirestore,
@@ -134,6 +135,11 @@ export function useFirestoreData() {
     };
     
     await addTemplateToFirestore(user.uid, template);
+  };
+
+  const updateTemplate = async (id: string, fields: Omit<RecurringTemplate, 'id' | 'createdAt'>) => {
+    if (!user) throw new Error('User not authenticated');
+    await updateTemplateInFirestore(user.uid, id, fields);
   };
 
   const deleteTemplate = async (templateId: string) => {
@@ -254,6 +260,7 @@ export function useFirestoreData() {
     updateBudget,
     deleteBudget,
     addTemplate,
+    updateTemplate,
     deleteTemplate,
     addCustomCategory,
     updateCustomCategory,

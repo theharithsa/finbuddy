@@ -25,13 +25,14 @@ import { type BudgetTemplate, type Budget, type CustomCategory, formatCurrency, 
 import { toast } from 'sonner';
 
 interface BudgetCommunityProps {
+  readOnly?: boolean;
   budgetTemplates: BudgetTemplate[];
   publicBudgetTemplates: BudgetTemplate[];
   customCategories: CustomCategory[];
   onAddTemplate: (template: Omit<BudgetTemplate, 'id' | 'createdAt' | 'userId' | 'createdBy'>) => Promise<void>;
   onUpdateTemplate: (templateId: string, template: Partial<BudgetTemplate>) => Promise<void>;
   onDeleteTemplate: (templateId: string) => Promise<void>;
-  onAdoptTemplate: (template: BudgetTemplate) => Promise<void>;
+  onAdoptTemplate?: (template: BudgetTemplate) => Promise<void>;
   onApplyTemplate: (template: BudgetTemplate) => Promise<void>;
 }
 
@@ -45,7 +46,7 @@ const INCOME_LEVELS = [
 const COMMON_TAGS = ['Family', 'Single', 'Student', 'Retirement', 'Savings-Focused', 'Investment-Heavy', 'Emergency Fund'];
 
 export function BudgetCommunity({
-  budgetTemplates,
+  budgetTemplates, readOnly = false,
   publicBudgetTemplates,
   customCategories,
   onAddTemplate,
@@ -216,7 +217,7 @@ export function BudgetCommunity({
 
   const handleAdoptTemplate = async (template: BudgetTemplate) => {
     try {
-      await onAdoptTemplate(template);
+      await onAdoptTemplate?.(template);
       toast.success(`Added "${template.name}" to your templates`);
     } catch (error: any) {
       console.error('Error adopting template:', error);
@@ -268,17 +269,17 @@ export function BudgetCommunity({
         <div>
           <h2 className="text-xl font-medium">Budget templates</h2>
           <p className="text-muted-foreground">
-            Create budget templates and share them with the community
+            {onAdoptTemplate ? 'Create budget templates and share them with the community.' : 'Keep reusable category limits in this profile.'}
           </p>
         </div>
         
         <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
-          <DialogTrigger asChild>
+          {!readOnly && (<DialogTrigger asChild>
             <Button>
               <Plus size={16} className="mr-2" />
               Create Template
             </Button>
-          </DialogTrigger>
+          </DialogTrigger>)}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
@@ -395,7 +396,7 @@ export function BudgetCommunity({
                 )}
               </div>
               
-              <div className="flex items-center justify-between">
+              {onAdoptTemplate && (<div className="flex items-center justify-between">
                 <div>
                   <label className="text-sm font-medium">Share with community</label>
                   <p className="text-xs text-muted-foreground">Allow others to use this template</p>
@@ -404,7 +405,7 @@ export function BudgetCommunity({
                   checked={formData.isPublic}
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, isPublic: checked }))}
                 />
-              </div>
+              </div>)}
               
               <div className="flex gap-2 pt-4">
                 <Button 
@@ -424,7 +425,7 @@ export function BudgetCommunity({
       </div>
 
       <Tabs defaultValue="my-templates" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 max-w-md">
+        {onAdoptTemplate && (<TabsList className="grid w-full grid-cols-2 max-w-md">
           <TabsTrigger value="my-templates" className="flex items-center gap-2">
             <User size={16} />
             My Templates
@@ -433,7 +434,7 @@ export function BudgetCommunity({
             <Globe size={16} />
             Community
           </TabsTrigger>
-        </TabsList>
+        </TabsList>)}
 
         <TabsContent value="my-templates" className="space-y-4">
           {budgetTemplates.length > 0 ? (
@@ -459,7 +460,7 @@ export function BudgetCommunity({
                           )}
                         </div>
                       </div>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {!readOnly && (<div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                         <Button
                           size="icon"
                           variant="ghost"
@@ -476,7 +477,7 @@ export function BudgetCommunity({
                         >
                           <Trash size={16} />
                         </Button>
-                      </div>
+                      </div>)}
                     </div>
                   </CardHeader>
                   <CardContent className="pt-0">
@@ -497,6 +498,7 @@ export function BudgetCommunity({
                           ))}
                         </div>
                       )}
+                      {!readOnly && <Button variant="secondary" onClick={() => handleApplyTemplate(template)}>Apply template</Button>}
                     </div>
                   </CardContent>
                 </Card>
@@ -511,14 +513,14 @@ export function BudgetCommunity({
                   <p className="text-muted-foreground mb-4">
                     Create reusable budget templates to quickly set up budgets for different scenarios.
                   </p>
-                  <Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
+                  {!readOnly && (<Dialog open={isCreateDialogOpen} onOpenChange={handleDialogClose}>
                     <DialogTrigger asChild>
                       <Button>
                         <Plus size={16} className="mr-2" />
                         Create Your First Template
                       </Button>
                     </DialogTrigger>
-                  </Dialog>
+                  </Dialog>)}
                 </div>
               </CardContent>
             </Card>

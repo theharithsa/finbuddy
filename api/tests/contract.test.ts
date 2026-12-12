@@ -12,6 +12,11 @@ test('OpenAPI documents each operation, authorization scheme, and write contract
   assert.equal(spec.servers[0].url, '/api/v1');
   assert.equal(new Set(operations.map(({ id }) => id)).size, operations.length);
   assert.equal(Object.values(spec.paths).reduce((count, path) => count + Object.keys(path).length, 0), operations.length);
+  const detail = spec.paths['/profiles/{profileId}'] as Record<string, { security: object[] }>;
+  assert.deepEqual(detail.get.security, [{ FirebaseSession: [] }, { FinBuddyToken: [] }]);
+  assert.deepEqual(detail.patch.security, [{ FirebaseSession: [] }, { FinBuddyToken: [] }]);
+  const apps = spec.paths['/profiles/{profileId}/expense-apps'].post as { 'x-finbuddy-tools': string[] };
+  assert.deepEqual(apps['x-finbuddy-tools'], ['expenses']);
   assert.ok(spec.paths['/expenses'].post);
   assert.ok(spec.paths['/developer/tokens'].post);
   assert.ok(spec.paths['/bills/{id}/payments'].post);

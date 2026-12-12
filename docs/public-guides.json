@@ -72,6 +72,7 @@
           ],
           "steps": [
             "On desktop or mobile, select your photo at the top, then Add profile. Enter a name such as Family or Studio, pick Household or Business, choose a colour and select Create profile. The new profile opens with an empty ledger.",
+            "On Home, use the month arrows for an earlier check-in. Open Expenses to review the ledger. More → Overview shows spending for the selected profile. Choose More → Categories, People or Recurring to organise the same expense form you use in Personal.",
             "Choose Add expense and save a purchase. Open Expenses to see who added it. Select your photo and switch back to Personal to return to your own records.",
             "To share, switch to the profile you own and choose your photo → Manage profile. Enter the person’s email, select their tools, choose Can view or Can edit and select Create invitation.",
             "The recipient can use the private link you send them or open their photo → Invitations & archive. They sign in with the matching verified email and select Accept invitation within seven days.",
@@ -309,7 +310,7 @@
           "title": "Test and revoke a token",
           "steps": [
             "Open Swagger, choose Authorize, and paste your token.",
-            "For Personal, try GET /profile. With Expenses access in a shared profile, try GET /profiles/{profileId}/expenses with the profile ID shown in Developer Options. Both return 200 on success.",
+            "For Personal, try GET /profile. With a shared-profile token, use GET /profiles and copy profiles[0].id. GET /profiles/{profileId} shows your role and tools. With Expenses access, GET /profiles/{profileId}/catalog returns your categories, people and apps.",
             "When you stop using the integration, return to Developer Options and revoke the named token."
           ],
           "links": [
@@ -1038,6 +1039,16 @@
         }
       ],
       "releases": [
+        {
+          "version": "3.8.0",
+          "status": "Profile workspaces · December 2026",
+          "title": "Use the same expense tools in every profile",
+          "summary": "Household and Business now have the Personal monthly check-in, spending insights and expense libraries. Integrations can look up their profile, see its permissions and save payment apps.",
+          "links": [
+            ["Switch and share profiles", "product.html#create-and-share-a-profile"],
+            ["Try the profile API", "settings.html#copy-or-revoke-a-token"]
+          ]
+        },
         {
           "version": "3.7.0",
           "status": "Profiles and expenses · December 2026",

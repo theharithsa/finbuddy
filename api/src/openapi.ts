@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { tokenCreated } from '../shared/developer';
-import { catalogOutput, documentId, errorOutput, month, pageQuery, paymentInput, paymentOutput, paymentResult, profileOutput, resourceOutput, resources, summaryOutput, tokenCreate, tokenInfo } from './contracts';
+import { expenseAppInput, expenseAppView, catalogOutput, documentId, errorOutput, month, pageQuery, paymentInput, paymentOutput, paymentResult, profileOutput, resourceOutput, resources, summaryOutput, tokenCreate, tokenInfo } from './contracts';
 
+import type { ProfileTool } from '../shared/profiles';
 import { profileOperations } from './profile-operations';
 import { planningOperations } from './planning-routes';
 
@@ -10,7 +11,7 @@ export type Access = 'read' | 'write' | 'session' | 'public' | 'planning-read' |
 type Parameter = { name: string; in: 'path' | 'query' | 'header'; required?: boolean; schema: z.ZodType };
 export type Operation = {
   id: string; method: Method; path: string; tag: string; summary: string; access: Access;
-  request?: z.ZodType; response?: z.ZodType; status?: number; parameters?: Parameter[]; replay?: boolean; binary?: boolean;
+  tools?: ProfileTool[]; request?: z.ZodType; response?: z.ZodType; status?: number; parameters?: Parameter[]; replay?: boolean; binary?: boolean;
 };
 const recordId: Parameter = { name: 'id', in: 'path', required: true, schema: documentId };
 const limit: Parameter = { name: 'limit', in: 'query', schema: pageQuery.shape.limit };
@@ -36,7 +37,9 @@ export const operations: Operation[] = [
   ...planningOperations,
   { id: 'health', method: 'GET', path: '/health', tag: 'Service', summary: 'Check API availability', access: 'public', response: z.object({ status: z.literal('ok') }) },
   { id: 'profile', method: 'GET', path: '/profile', tag: 'Account', summary: 'Get the current account', access: 'read', response: profileOutput },
-  { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get categories, built-in and saved expense apps, and people', access: 'read', response: catalogOutput },
+  { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get built-in and saved categories, expense apps and people', access: 'read', response: catalogOutput },
+  { id: 'list-apps', method: 'GET', path: '/expense-apps', tag: 'Expenses', summary: 'List built-in and saved payment apps', access: 'read', response: z.array(expenseAppView) },
+  { id: 'save-app', method: 'POST', path: '/expense-apps', tag: 'Expenses', summary: 'Save an app or payment method without logging an expense. Repeating a name reuses it.', access: 'write', request: expenseAppInput, response: expenseAppView },
   { id: 'summary', method: 'GET', path: '/summary', tag: 'Account', summary: 'Get an INR monthly summary in paise', access: 'read', response: summaryOutput, parameters: [{ name: 'month', in: 'query', schema: month }] },
   ...Object.entries(resources).flatMap(([name, entry]) => crud(name, entry)),
   { id: 'list-payments', method: 'GET', path: '/bill-payments', tag: 'Bills', summary: 'List ledger links for recorded bill payments', access: 'read', response: page(paymentOutput), parameters: [limit, cursor] },
@@ -73,8 +76,15 @@ export function openApi() {
       operationId: operation.id, tags: [operation.tag], summary: operation.summary,
       ...(operation.access.startsWith('planning-') && { description: 'Requires the owner session or a personal token with explicit planning access and the corresponding read/write level.' }),
       ...(operation.access === 'write' && { description: 'Requires a read/write API token.' }),
-      security: operation.id.startsWith('shared-') || operation.access.startsWith('planning-') ? [{ FirebaseSession: [] }, { FinBuddyToken: [] }] : operation.access === 'public' ? [] : [{ [operation.access === 'session' ? 'FirebaseSession' : 'FinBuddyToken']: [] }],
+      security: operation.id === 'profiles-update' || operation.id === 'profiles-list' || operation.id.startsWith('shared-') || operation.access.startsWith('planning-') ? [{ FirebaseSession: [] }, { FinBuddyToken: [] }] : operation.access === 'public' ? [] : [{ [operation.access === 'session' ? 'FirebaseSession' : 'FinBuddyToken']: [] }],
       ...(operation.id.startsWith('shared-') && { description: 'Requires the selected profile membership, tool permissions and a Firebase session or a token bound to that profile.' }),
+      ...(operation.id === 'profiles-update' && { description: 'The owner can update name, kind and color with a Firebase session or their read/write token bound to this profile. Archiving and restoring require the owner session.' }),
+      ...(operation.id === 'profiles-list' && { description: 'With a Firebase session, lists your directory. With a profile token, returns only its active profile and no invitations or archives.' }),
+      ...(operation.tools && { 'x-finbuddy-tools': operation.tools, description: [
+        'Requires membership and these profile tools: ' + operation.tools.join(', ') + '.',
+        operation.method === 'GET' ? 'Viewers can read.' : 'Only owners and editors can write. Tokens need read/write access.',
+        ...(operation.access.startsWith('planning-') ? ['Tokens must also include FinVision planning.'] : []),
+      ].join(' ') }),
       ...(operation.parameters && { parameters: operation.parameters.map((parameter) => ({ ...parameter, schema: schema(parameter.schema) })) }),
       ...(operation.request && { requestBody: { required: true, content: json(operation.request) } }),
       responses: { ...errorResponses, [status]: success, ...(operation.replay && { 200: { ...success, description: 'Existing result for this idempotency key' } }) },
@@ -86,7 +96,7 @@ export function openApi() {
     servers: [{ url: '/api/v1' }],
     paths,
     components: { securitySchemes: {
-      FinBuddyToken: { type: 'http', scheme: 'bearer', description: 'FinBuddy personal API token.' },
+      FinBuddyToken: { type: 'http', scheme: 'bearer', description: 'Personal tokens access Personal finance routes. Profile tokens can discover their own profile at GET /profiles and access only that profile’s granted financial routes.' },
       FirebaseSession: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', description: 'Current Firebase ID token. Developer Options handles this automatically.' },
     } },
   };

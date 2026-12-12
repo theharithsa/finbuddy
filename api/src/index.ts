@@ -7,16 +7,16 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { onRequest, type Request, type Response } from 'firebase-functions/v2/https';
 import { BillPaymentError } from '../shared/household';
-import { DEFAULT_CATEGORIES, getDefaultPeople } from '../shared/catalog';
+import { expenseAppInput } from './contracts';
 import { documentId, pageQuery, paymentInput, resources, tokenCreate, tokenInfo, type ResourceName } from './contracts';
 import { ApiError, requestData } from './errors';
 import { backendTelemetryEnabled, environment, isPreProduction, runtimeServiceAccount, telemetryAuthorization, target } from './deployment';
 import { finbuddyExpenseAudit } from './expense-events';
 import { idempotencyKey, monthQuery, openApi, operations, type Operation } from './openapi';
-import { changeRecord, createRecord, getExpensePlatforms, getReceiptPath, getRecord, getSummary, indiaToday, listRecords, receiptBucket, recordPayment } from './records';
+import { changeRecord, createRecord, getExpenseCatalog, getExpensePlatforms, saveExpenseApp, getReceiptPath, getRecord, getSummary, indiaToday, listRecords, receiptBucket, recordPayment } from './records';
 import { serveSwagger } from './swagger';
 import { observe, reportFailure } from './telemetry';
-import { isApiToken, authenticatePrincipal, authenticate, bearer, createToken, listTokens, requireRecentSignIn, revokeToken, sessionUser } from './tokens';
+import { boundProfile, isApiToken, authenticatePrincipal, authenticate, bearer, createToken, listTokens, requireRecentSignIn, revokeToken, sessionUser } from './tokens';
 
 import { acceptInvite, accessTo, createProfile, directory, editProfile, invitePerson, permit, profileDoc, profileTeam, revokeInvite, setMember, unavailable } from './profile-access';
 import { grantInput, inviteInput, inviteView, profileId } from '../shared/profiles';
@@ -93,6 +93,17 @@ async function dispatch(operation: Operation, request: Request, response: Respon
     return jsonReply(response, 200, { status: 'ok' });
   }
   const token = bearer(request.get('Authorization'));
+  if (operation.id === 'profiles-list' && isApiToken(token)) {
+    const { membership } = await authenticatePrincipal(db, auth, token, false, false, boundProfile);
+    if (!membership) throw unavailable();
+    return jsonReply(response, 200, { profiles: [membership.view], archived: [], invitations: [] });
+  }
+  if (operation.id === 'profiles-update' && isApiToken(token)) {
+    const { user, membership } = await authenticatePrincipal(db, auth, token, true, false, selected);
+    const fields = requestData(updateProfile, requestBody(request));
+    if (membership?.view.role !== 'owner' || fields.archived !== undefined) throw unavailable();
+    return jsonReply(response, 200, await editProfile(db, user.uid, selected, fields, membership.key));
+  }
   if (operation.id.startsWith('profiles-')) {
     const session = await sessionUser(auth, token);
     const body = operation.request ? requestBody(request) : undefined;
@@ -115,14 +126,14 @@ async function dispatch(operation: Operation, request: Request, response: Respon
   }
   if (operation.id.startsWith('shared-')) {
     const original = operations.find(op => op.id === operation.id.slice(7));
-    if (!original) throw notFound();
     const write = operation.method !== 'GET';
-    const plan = original.id.startsWith('planning-');
+    const plan = original?.id.startsWith('planning-') ?? false;
     const principal = isApiToken(token) ? await authenticatePrincipal(db,auth,token,write,plan,selected) : undefined;
     const session = principal ? undefined : await sessionUser(auth,token);
     const actor = principal?.user ?? await auth.getUser(session!.uid);
-    const access = await accessTo(db,selected,actor.uid);
-    if (principal && principal.membershipKey !== access.key) throw unavailable();
+    const access = principal?.membership ?? await accessTo(db,selected,actor.uid);
+    if (operation.id === 'shared-profile-detail') return jsonReply(response, 200, access.view);
+    if (!original) throw notFound();
     const required = resourceTools(original);
     permit(access.view,required,write);
     const scope: SharedScope = { ...access, actor: actor.uid, actorName: actor.displayName || 'FinBuddy member', required };
@@ -160,11 +171,11 @@ async function financeDispatch(operation: Operation, request: Request, response:
     case 'profile':
       return jsonReply(response, 200, { uid: user.uid, name: user.displayName ?? null, email: user.email ?? null });
     case 'catalog':
-      return jsonReply(response, 200, {
-        categories: DEFAULT_CATEGORIES.map(({ name }) => name),
-        platforms: await getExpensePlatforms(db, scope),
-        people: getDefaultPeople().map(({ id, name, relationship }) => ({ id, name, relationship })),
-      });
+      return jsonReply(response, 200, await getExpenseCatalog(db, scope));
+    case 'list-apps':
+      return jsonReply(response, 200, await getExpensePlatforms(db, scope));
+    case 'save-app':
+      return jsonReply(response, 200, await saveExpenseApp(db, scope, requestData(expenseAppInput, requestBody(request)).name));
     case 'summary': {
       const { month } = requestData(monthQuery, request.query);
       return jsonReply(response, 200, await getSummary(db, scope, month ?? indiaToday().slice(0, 7)));

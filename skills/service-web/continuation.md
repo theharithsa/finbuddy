@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[Profile parity (#249)](https://github.com/theharithsa/finbuddy/issues/249). Personal, Household and Business share MoneyHome, Overview, Ledger, the expense editor, deletion dialog and expense libraries. SharedCatalog connects the same library components to profile API callbacks. Keep starter-template amount preferences scoped per user and profile. Check both widths and exercise an Expenses-only viewer.
+
 [Shared profiles (#244)](https://github.com/theharithsa/finbuddy/issues/244). Switch through ProfileHub and key the shared workspace by profile, role and tools. Exercise the photo menu, a two-account invitation and returning to Personal at desktop and mobile widths.
 
 [Receipt dates (#243)](https://github.com/theharithsa/finbuddy/issues/243) covers paid versus order dates, written months, unclear dates and manual corrections. Test across a month boundary with fictional receipts.
