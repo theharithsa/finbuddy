@@ -97,7 +97,7 @@ export async function profileWalkthrough(owner: Page, guest: Page, guestEmail: s
   await menu(owner, 'Manage profile');
   const member = manage.locator('details').filter({ hasText: 'Can view' }).first();
   await member.locator('summary').click();
-  await member.getByLabel('Permission', { exact: true }).selectOption('editor');
+  await member.getByRole('combobox', { name: 'Permission', exact: true }).selectOption('editor');
   await member.getByRole('button', { name: 'Save permissions' }).click();
   await verify(manage.locator('summary').filter({ hasText: 'Can edit' })).toBeVisible();
   await guest.reload();
