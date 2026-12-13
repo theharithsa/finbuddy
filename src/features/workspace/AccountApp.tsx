@@ -4,11 +4,10 @@ import { useWorkspaceNavigation } from './useWorkspaceNavigation';
 import { indiaDate, monthlyCash } from '../../../api/shared/planning';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { User } from 'firebase/auth';
-import { Trash2 } from '@/components/brand/Icons';
+import { DeleteExpenseDialog } from '@/features/expenses/DeleteExpenseDialog';
 import { toast } from 'sonner';
 import { AddExpenseModal } from '@/components/AddExpenseModal';
 import { EditExpenseModal } from '@/components/EditExpenseModal';
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { useFirestoreData } from '@/hooks/useFirestoreData';
@@ -17,9 +16,9 @@ import { getAllCategories, getAllPeople, type Expense } from '@/lib/types';
 import { LoginPage } from '@/features/account/LoginPage';
 import { Ledger } from '@/features/workspace/Ledger';
 import { Overview } from '@/features/workspace/Overview';
-import { localDate, monthRange, periodExpenses, shiftMonth, totalAmount } from '@/lib/finance-period';
+import { localDate, monthRange, shiftMonth } from '@/lib/finance-period';
 import { useHouseholdData } from '@/hooks/useHouseholdData';
-import { listBillOccurrences, type BillOccurrence } from '@/lib/household';
+import { monthlyCheckIn, type BillOccurrence } from '@/lib/household';
 import { MoneyHome } from '@/features/household/MoneyHome';
 import { BillsPage } from '@/features/household/BillsPage';
 import { SavingsPage } from '@/features/household/SavingsPage';
@@ -47,7 +46,6 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   const [paymentEditor, setPaymentEditor] = useState<BillOccurrence | null>(null);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [deleting, setDeleting] = useState<Expense | null>(null);
-  const [deletingPending, setDeletingPending] = useState(false);
   const [month, setMonth] = useState(() => localDate().slice(0, 7));
   const [homeMonth, setHomeMonth] = useState<string | null>(null);
   const [range, setRange] = useState(() => monthRange(month));
@@ -61,11 +59,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   const today = indiaDate();
   const currentMonth = today.slice(0, 7);
   const selectedMonth = page === 'home' ? homeMonth ?? currentMonth : currentMonth;
-  const selectedRange = monthRange(selectedMonth);
-  const throughDate = selectedMonth === currentMonth ? today : selectedRange.to;
-  const selectedIncome = household.data.income.filter(({ date }) => date >= selectedRange.from && date <= throughDate).sort((a, b) => b.date.localeCompare(a.date));
-  const spentPaise = Math.round(totalAmount(periodExpenses(data.expenses, selectedRange.from, throughDate)) * 100);
-  const bills = listBillOccurrences(household.data.bills, household.data.payments, data.expenses, selectedMonth, throughDate);
+  const { range: selectedRange, throughDate, income: selectedIncome, spentPaise, bills, monthLabel } = monthlyCheckIn(selectedMonth, today, data.expenses, household.data);
   const householdPage = page === 'finvision' || page === 'home' || page === 'bills' || page === 'savings';
   const expenseDependentPage = page !== 'savings' && page !== 'ai-chat' && page !== 'explorer' && page !== 'settings';
 
@@ -73,21 +67,6 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   async function addExpense(values: Omit<Expense, 'id' | 'createdAt'>) {
     await data.addExpense(values);
     toast.success('Expense added');
-  }
-
-  async function confirmDelete() {
-    if (!deleting || deletingPending) return;
-    setDeletingPending(true);
-    try {
-      await data.deleteExpense(deleting.id);
-      if (deleting.receiptUrl) void deleteOwnedReceipt(user.uid, deleting.receiptUrl);
-      setDeleting(null);
-      toast.success('Expense deleted');
-    } catch {
-      toast.error('Could not delete the expense. Try again.');
-    } finally {
-      setDeletingPending(false);
-    }
   }
 
   async function signOut() {
@@ -111,7 +90,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
           householdPage && household.loading ? <div className="m3-loading" role="status">Loading household money…</div> : (
             <Suspense fallback={<div className="m3-loading" role="status">Opening this view…</div>}>
               {page === 'home' && <MoneyHome
-                monthLabel={new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'numeric' }).format(new Date(selectedRange.from + 'T12:00:00'))}
+                monthLabel={monthLabel}
                 currentMonth={selectedMonth === currentMonth} today={throughDate}
                 income={selectedIncome} spentPaise={spentPaise} bills={bills} holdings={household.data.holdings}
                 onMonthChange={(direction) => {
@@ -129,7 +108,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
               {page === 'dashboard' && <Overview expenses={data.expenses} budgets={data.budgets} categories={categories} month={month} onMonthChange={setMonth} onOpenLedger={() => { setRange(monthRange(month)); navigate('expenses'); }} onOpenBudgets={() => navigate('budgets')} onAddExpense={() => setAdding(true)} />}
               {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)} />}
               {page === 'budgets' && <BudgetManager budgets={data.budgets} expenses={data.expenses} onAddBudget={data.addBudget} onDeleteBudget={data.deleteBudget} onUpdateBudget={data.updateBudget} customCategories={data.customCategories} budgetTemplates={data.budgetTemplates} publicBudgetTemplates={data.publicBudgetTemplates} onAdoptBudgetTemplate={data.adoptBudgetTemplate} onAddBudgetTemplate={data.addBudgetTemplate} onUpdateBudgetTemplate={data.updateBudgetTemplate} onDeleteBudgetTemplate={data.deleteBudgetTemplate} />}
-              {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
+              {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onUpdateTemplate={data.updateTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
               {page === 'categories' && <CategoryManager customCategories={data.customCategories} publicCategories={data.publicCategories} onAddCategory={data.addCustomCategory} onUpdateCategory={data.updateCustomCategory} onDeleteCategory={data.deleteCustomCategory} onAdoptCategory={data.adoptCategory} />}
               {page === 'people' && <PeopleManager user={user} customPeople={data.customPeople} publicPeople={data.publicPeople} onAddPerson={data.addPerson} onUpdatePerson={data.updatePerson} onDeletePerson={data.deletePerson} onAdoptPerson={data.adoptPerson} />}
               {page === 'explorer' && <ComingSoonPage title="Metrics Explorer" description="For monthly spending patterns, open Overview from More." onHome={() => navigate('home')} />}
@@ -141,12 +120,10 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
       {paymentEditor && <BillPaymentEditor uid={user.uid} occurrence={paymentEditor} expenses={data.expenses} onClose={() => setPaymentEditor(null)} />}
       {adding && !data.loading && !data.error && <AddExpenseModal history={data.expenses} isOpen onClose={() => setAdding(false)} onAddExpense={addExpense} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} recentCategories={data.expenses.map(({ category }) => category)} />}
       {editing && <EditExpenseModal history={data.expenses} expense={editing} isOpen onClose={() => setEditing(null)} onUpdate={data.updateExpense} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
-      <AlertDialog open={Boolean(deleting)} onOpenChange={(open) => { if (!open && !deletingPending) setDeleting(null); }}>
-        <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); mainRef.current?.focus({ preventScroll: true }); }}>
-          <AlertDialogHeader><span className="m3-dialog-icon"><Trash2 size={22} /></span><AlertDialogTitle>Delete expense?</AlertDialogTitle><AlertDialogDescription>This permanently removes the expense from your ledger.</AlertDialogDescription></AlertDialogHeader>
-          <AlertDialogFooter><AlertDialogCancel disabled={deletingPending}>Cancel</AlertDialogCancel><Button variant="destructive" disabled={deletingPending} onClick={confirmDelete}>{deletingPending ? 'Deleting…' : 'Delete expense'}</Button></AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {deleting && <DeleteExpenseDialog mainRef={mainRef} onClose={() => setDeleting(null)} onDelete={async () => {
+        await data.deleteExpense(deleting.id);
+        if (deleting.receiptUrl) void deleteOwnedReceipt(user.uid, deleting.receiptUrl);
+      }} />}
     </>
   );
 }

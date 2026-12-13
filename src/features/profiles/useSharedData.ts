@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import type { Profile } from '../../../api/shared/profiles';
-import type { Expense, Budget, CustomCategory, Person, RecurringTemplate } from '@/lib/types';
+import type { Expense, Budget, BudgetTemplate, CustomCategory, Person, RecurringTemplate } from '@/lib/types';
 import type { Income, Bill, Holding, BillPayment } from '@/lib/household';
 import type { WorkspacePage } from '@/features/workspace/WorkspaceShell';
 import { profilePath, profileRequest, readProfileList, ProfileError } from './client';
@@ -9,6 +9,7 @@ import { profilePath, profileRequest, readProfileList, ProfileError } from './cl
 export interface SharedData {
   expenses: Expense[];
   budgets: Budget[];
+  budgetTemplates: BudgetTemplate[];
   categories: CustomCategory[];
   people: Person[];
   templates: RecurringTemplate[];
@@ -21,6 +22,7 @@ export interface SharedData {
 const empty: SharedData = {
   expenses: [],
   budgets: [],
+  budgetTemplates: [],
   categories: [],
   people: [],
   templates: [],
@@ -39,7 +41,7 @@ export function useSharedData(
   refreshAccess: () => Promise<void>,
 ) {
   const [data, setData] = useState<SharedData>(empty);
-  const [ready, setReady] = useState(false);
+  const [loadedPage, setLoadedPage] = useState<WorkspacePage | null>(null);
   const [error, setError] = useState('');
   const toolKey = profile.tools.join(',');
   useEffect(() => {
@@ -64,10 +66,11 @@ export function useSharedData(
           spend &&
           (expenseOpen ||
             ['expenses', 'people', 'categories', 'templates', 'budgets', 'dashboard'].includes(page));
-        const [expenses, budgets, categories, people, templates, income, bills, holdings, payments, catalog] =
+        const [expenses, budgets, budgetTemplates, categories, people, templates, income, bills, holdings, payments, apps] =
           await Promise.all([
             list<Expense>(ledger, 'expenses'),
             list<Budget>(allowed.has('budgets') && ['budgets', 'dashboard'].includes(page), 'budgets'),
+            list<BudgetTemplate>(allowed.has('budgets') && page === 'budgets', 'budget-templates'),
             list<CustomCategory>(labels, 'categories'),
             list<Person>(labels, 'people'),
             list<RecurringTemplate>(spend && page === 'templates', 'bill-templates'),
@@ -82,15 +85,16 @@ export function useSharedData(
               'bill-payments',
             ),
             expenseOpen && spend
-              ? profileRequest<{ platforms: { name: string }[] }>(user, profilePath(profile.id, '/catalog'), {
+              ? profileRequest<{ name: string }[]>(user, profilePath(profile.id, '/expense-apps'), {
                   signal: abort.signal,
                 })
-              : Promise.resolve({ platforms: [] }),
+              : Promise.resolve([]),
           ]);
         if (!stopped) {
           setData({
-            expenses,
+            expenses: expenses.sort((a, b) => (b.createdAt ?? b.date).localeCompare(a.createdAt ?? a.date)),
             budgets,
+            budgetTemplates,
             categories,
             people,
             templates,
@@ -98,15 +102,15 @@ export function useSharedData(
             bills,
             holdings,
             payments,
-            apps: catalog.platforms.map((a) => a.name),
+            apps: apps.map((a) => a.name),
           });
-          setReady(true);
+          setLoadedPage(page);
           setError('');
         }
       } catch (e) {
         if (!stopped) {
           setData(empty);
-          setReady(false);
+          setLoadedPage(null);
           setError(e instanceof Error ? e.message : 'Couldn’t load this profile.');
           if (e instanceof ProfileError && [401, 403].includes(e.status))
             void refreshAccess().catch(() => undefined);
@@ -130,5 +134,5 @@ export function useSharedData(
       document.removeEventListener('visibilitychange', visibleReload);
     };
   }, [user, profile.id, toolKey, page, expenseOpen, revision, refreshAccess]);
-  return { data, ready, error };
+  return { data, ready: loadedPage === page, error };
 }

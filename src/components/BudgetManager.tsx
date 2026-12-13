@@ -35,6 +35,8 @@ import { BudgetCommunity } from '@/components/BudgetCommunity';
 import { toast } from 'sonner';
 
 interface BudgetManagerProps {
+  readOnly?: boolean;
+  showSpending?: boolean;
   budgets: Budget[];
   expenses: Expense[];
   budgetTemplates?: BudgetTemplate[];
@@ -50,7 +52,7 @@ interface BudgetManagerProps {
 }
 
 export function BudgetManager({ 
-  budgets, 
+  budgets, readOnly = false, showSpending = true,
   expenses,
   budgetTemplates = [],
   publicBudgetTemplates = [],
@@ -231,7 +233,7 @@ export function BudgetManager({
               <Wallet size={24} className="text-primary" />
                <h2 className="text-2xl font-semibold tracking-tight">Category budgets</h2>
             </div>
-            <div className="flex items-center gap-2">
+            {!readOnly && (<div className="flex items-center gap-2">
               <Button 
                 onClick={() => setWizardOpen(true)} 
                 className="gap-2"
@@ -295,11 +297,11 @@ export function BudgetManager({
                 </form>
               </DialogContent>
             </Dialog>
-            </div>
+            </div>)}
           </div>
 
           {/* Month Selector */}
-          <div className="flex items-center justify-between bg-muted/50 p-4 rounded-lg">
+          {showSpending && (<div className="flex items-center justify-between bg-muted/50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Calendar className="w-5 h-5 text-muted-foreground" />
               <div>
@@ -327,7 +329,7 @@ export function BudgetManager({
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </div>)}
 
           {budgets.length === 0 ? (
             <Card>
@@ -338,7 +340,7 @@ export function BudgetManager({
                   <p className="text-muted-foreground mb-4">
                     Set spending limits for your categories to better track your finances.
                   </p>
-                  <div className="flex gap-2 justify-center">
+                  {!readOnly && (<div className="flex gap-2 justify-center">
                     <Button 
                       onClick={() => setWizardOpen(true)} 
                       className="gap-2"
@@ -350,7 +352,7 @@ export function BudgetManager({
                       <Plus className="w-4 h-4" />
                       Manual Setup
                     </Button>
-                  </div>
+                  </div>)}
                 </div>
               </CardContent>
             </Card>
@@ -375,7 +377,7 @@ export function BudgetManager({
                           <div>
                             <CardTitle className="text-lg">{budget.category}</CardTitle>
                             <p className="text-sm text-muted-foreground">
-                              {formatCurrency(monthlySpent)} of {formatCurrency(budget.limit)}
+                              {showSpending ? `${formatCurrency(monthlySpent)} of ${formatCurrency(budget.limit)}` : `${formatCurrency(budget.limit)} limit`}
                             </p>
                           </div>
                         </div>
@@ -386,7 +388,7 @@ export function BudgetManager({
                               className={isOverBudget ? 'text-destructive' : 'text-caution'}
                             />
                           )}
-                          <Button
+                          {!readOnly && (<Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDeleteBudget(budget.id)}
@@ -394,11 +396,11 @@ export function BudgetManager({
                             aria-label="Remove budget"
                           >
                             <Trash className="w-4 h-4" />
-                          </Button>
+                          </Button>)}
                         </div>
                       </div>
                     </CardHeader>
-                    <CardContent className="pt-0">
+                    {showSpending && (<CardContent className="pt-0">
                       <div className="space-y-2">
                         <Progress 
                           value={percentage} 
@@ -418,7 +420,7 @@ export function BudgetManager({
                           </p>
                         )}
                       </div>
-                    </CardContent>
+                    </CardContent>)}
                   </Card>
                 );
               })}
@@ -434,8 +436,8 @@ export function BudgetManager({
         </TabsContent>
 
         <TabsContent value="templates">
-          {onAddBudgetTemplate && onUpdateBudgetTemplate && onDeleteBudgetTemplate && onAdoptBudgetTemplate ? (
-            <BudgetCommunity
+          {onAddBudgetTemplate && onUpdateBudgetTemplate && onDeleteBudgetTemplate ? (
+            <BudgetCommunity readOnly={readOnly}
               budgetTemplates={budgetTemplates}
               publicBudgetTemplates={publicBudgetTemplates}
               customCategories={customCategories}

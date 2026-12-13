@@ -15,7 +15,8 @@ import type { Operation } from './openapi';
 import { receiptInput } from './profile-receipts';
 
 export const newProfile = profileInput.extend({ id: profileId.optional() });
-export const updateProfile = profileInput.partial().extend({ archived: z.boolean().optional() });
+export const updateProfile = profileInput.partial().extend({ archived: z.boolean().optional() })
+  .refine((fields) => Object.keys(fields).length > 0, 'Supply at least one profile field.');
 const pid = { name: 'profileId', in: 'path' as const, required: true, schema: profileId };
 const rid = { name: 'id', in: 'path' as const, required: true, schema: documentId };
 const management: Operation[] = [
@@ -102,6 +103,7 @@ const grants: Record<string, ProfileTool[]> = {
   people: ['expenses'],
   'bill-templates': ['expenses'],
   catalog: ['expenses'],
+  'expense-apps': ['expenses'],
   budgets: ['budgets'],
   'budget-templates': ['budgets'],
   income: ['income'],
@@ -123,6 +125,11 @@ export function profileOperations(personal: Operation[]) {
   );
   return [
     ...management,
+    {
+      id: 'shared-profile-detail', method: 'GET', path: '/profiles/{profileId}', tag: 'Profiles',
+      summary: 'Read this profile, your current role and your available tools',
+      access: 'read', parameters: [pid], response: profileView,
+    } satisfies Operation,
     ...financial.map((op): Operation => {
       const edit = op.path === '/expenses/{id}' && op.method === 'PATCH';
       const add = op.path === '/expenses' && op.method === 'POST';
@@ -131,7 +138,8 @@ export function profileOperations(personal: Operation[]) {
         id: 'shared-' + op.id,
         tag: 'Profile finances',
         path: '/profiles/{profileId}' + op.path,
-        summary: op.summary.replace(/owned|owner-scoped/g, 'profile'),
+        summary: op.summary.replace(/an owned/g, 'a profile').replace(/owned|owner-scoped/g, 'profile'),
+        tools: resourceTools(op),
         parameters: [pid, ...(op.parameters ?? [])],
         ...(add || edit
           ? {

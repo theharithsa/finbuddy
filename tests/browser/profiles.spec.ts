@@ -12,8 +12,9 @@ const { getAuth } = fromApi(
 ) as typeof import('../../api/node_modules/firebase-admin/lib/auth/index');
 
 for (const width of [1365, 390]) {
+  const kind = width === 390 ? 'Household' : 'Business';
   test(
-    'shares an empty business profile from the account photo at ' + width + 'px',
+    'shares a ' + kind + ' profile from the account photo at ' + width + 'px',
     async ({ browser, page }) => {
       test.setTimeout(120000);
       const host = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -41,7 +42,7 @@ for (const width of [1365, 390]) {
         await signIn(page, 'Studio owner');
         const guest = await guestContext.newPage();
         const email = await signIn(guest, 'Studio teammate');
-        await profileWalkthrough(page, guest, email, 'Studio ' + width);
+        await profileWalkthrough(page, guest, email, 'Studio ' + width, kind);
       } finally {
         await guestContext.close();
       }

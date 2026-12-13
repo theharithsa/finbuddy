@@ -1,5 +1,7 @@
 # API continuation
 
+[Profile API (#249)](https://github.com/theharithsa/finbuddy/issues/249). A profile token discovers only its own workspace with GET /profiles. Read current grants at GET /profiles/{profileId}. Only its owner can PATCH profile metadata with a read/write token. Archive, restore and membership use a session. Catalogs and saved payment apps follow the same financial scope as expenses. Keep the OpenAPI tool grants and real two-account journey in sync.
+
 [Shared profiles (#244)](https://github.com/theharithsa/finbuddy/issues/244). Shared finances use /profiles/{profileId} and the existing financial schemas. Check membership and tool grants on requests and again inside write transactions. Exercise recipient-bound invitations, role changes and stale tokens with two synthetic accounts.
 
 [Expense apps (#234)](https://github.com/theharithsa/finbuddy/issues/234) uses the existing expense `app` field. A new name on create or update appears in that owner’s `GET /catalog` platforms. Validate read-only token access, other-account exclusion and idempotent retries in the emulators.

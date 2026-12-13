@@ -23,6 +23,8 @@ const RELATIONSHIP_OPTIONS = [
 ];
 
 interface PeopleManagerProps {
+  readOnly?: boolean;
+  community?: boolean;
   user: User;
   customPeople?: Person[];
   publicPeople?: Person[];
@@ -33,7 +35,7 @@ interface PeopleManagerProps {
 }
 
 export const PeopleManager: React.FC<PeopleManagerProps> = ({ 
-  user, 
+  user, readOnly = false, community = true,
   customPeople = [], 
   publicPeople = [],
   onAddPerson,
@@ -154,7 +156,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
   };
 
   const handleAdoptPublicPerson = async (person: Person) => {
-    if (!user) return;
+    if (!user || !community) return;
 
     setLoading(true);
     setError(null);
@@ -210,12 +212,12 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
           setIsDialogOpen(open);
           if (!open) resetForm();
         }}>
-          <DialogTrigger asChild>
+          {!readOnly && (<DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
               Add Person
             </Button>
-          </DialogTrigger>
+          </DialogTrigger>)}
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
@@ -256,7 +258,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
 
               <ItemIconPicker value={formData.icon} options={personIcons} onChange={(icon) => setFormData(prev => ({ ...prev, icon }))} />
 
-              <div className="flex items-center space-x-2">
+              {community && (<div className="flex items-center space-x-2">
                 <Switch
                   id="isPublic"
                   checked={formData.isPublic}
@@ -265,7 +267,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
                 <Label htmlFor="isPublic" className="text-sm">
                   Share publicly for others to use
                 </Label>
-              </div>
+              </div>)}
 
               {error && (
                 <Alert variant="destructive">
@@ -300,10 +302,10 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="my-people">My People ({allPeople.length + customPeople.length})</TabsTrigger>
+        {community && (<TabsList>
+          <TabsTrigger value="my-people">My People ({DEFAULT_PEOPLE.length + customPeople.length})</TabsTrigger>
           <TabsTrigger value="public-people">Public Library ({publicPeople.length})</TabsTrigger>
-        </TabsList>
+        </TabsList>)}
 
         <TabsContent value="my-people" className="space-y-4">
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
@@ -347,13 +349,13 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
                       ) : (
                         <div className="flex items-center gap-1">
                           <EyeOff className="h-3 w-3" />
-                          <span>Private</span>
+                          <span>{community ? 'Private' : 'This profile'}</span>
                         </div>
                       )}
                     </div>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                {!readOnly && (<div className="flex gap-2">
                   <Button
                     size="sm"
                     variant="outline"
@@ -372,7 +374,7 @@ export const PeopleManager: React.FC<PeopleManagerProps> = ({
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
-                </div>
+                </div>)}
               </div>
             ))}
 

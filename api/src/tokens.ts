@@ -51,14 +51,18 @@ export function requireRecentSignIn(session: DecodedIdToken, now = Date.now()): 
   }
 }
 
-export async function authenticatePrincipal(db: Firestore, auth: Auth, token: string, write: boolean, planning = false, profileId?: string) {
+export const boundProfile = Symbol('token-bound profile');
+
+export async function authenticatePrincipal(db: Firestore, auth: Auth, token: string, write: boolean, planning = false, profileId?: string | typeof boundProfile) {
   const parts = tokenPattern.exec(token);
   if (!parts) throw invalidToken();
   const row = storedToken.safeParse((await tokenLookup(db, token.startsWith('fbs_')).doc(parts[1]).get()).data());
   if (!row.success || isExpired(row.data, Date.now()) ||
       !timingSafeEqual(Buffer.from(row.data.digest, 'hex'), Buffer.from(digest(token), 'hex'))) throw invalidToken();
-  if (row.data.profileId !== profileId) throw unavailable();
-  if (profileId && (await accessTo(db, profileId, row.data.owner)).key !== row.data.membershipKey) throw unavailable();
+  const selected = profileId === boundProfile ? row.data.profileId : profileId;
+  if (row.data.profileId !== selected || (profileId === boundProfile && !selected)) throw unavailable();
+  const membership = selected ? await accessTo(db, selected, row.data.owner) : undefined;
+  if (membership && membership.key !== row.data.membershipKey) throw unavailable();
   if (planning && row.data.planning !== true) throw new ApiError(403, 'planning_scope_required', 'This token needs explicit planning access.');
   if (write && row.data.access !== 'read-write') {
     throw new ApiError(403, 'insufficient_access', 'This API token is read-only.');
@@ -72,7 +76,7 @@ export async function authenticatePrincipal(db: Firestore, auth: Auth, token: st
   }
   if (user.disabled || !accountCanAccess(environment, user.customClaims)
       || Date.parse(user.tokensValidAfterTime ?? '') > Date.parse(row.data.createdAt)) throw invalidToken();
-  return { user, membershipKey: row.data.membershipKey };
+  return { user, membership };
 }
 
 export async function authenticate(db: Firestore, auth: Auth, token: string, write: boolean, planning = false): Promise<UserRecord> {

@@ -1,5 +1,7 @@
 # FinBuddy testing
 
+The Firebase HTTP suite exercises profile discovery, owner metadata updates, role changes, saved apps and receipt access. In the desktop Business and mobile Household browser journeys, an owner uses the Personal expense screens, an Expenses-only viewer browses the ledger and an editor updates an expense. Switching back to Personal verifies ledger isolation.
+
 Use Node.js 24, Python 3 and Java 21 for CI-equivalent checks. On Windows, put Git Bash on PATH for the foundation shell test. Install the repository lockfile with `npm ci`.
 
 ```sh

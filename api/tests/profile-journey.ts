@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { catalogOutput, expenseAppView } from '../src/contracts';
 import { tokenCreated } from '../shared/developer';
 import { directoryView, inviteView, profileView, teamView } from '../shared/profiles';
 
@@ -56,10 +57,17 @@ export async function exerciseProfiles(base: string, owner: ProfileTestAccount, 
   const root = '/profiles/' + profile.id;
   assert.equal(profile.id, fields.id);
   assert.equal(profile.color, 'jade');
+  assert.deepEqual(profileView.parse(await (await check(root, owner.session, 200)).json()), profile);
+  await check(root, guest.session, 403);
+  await check(root, owner.session, 400, 'PATCH', {});
   assert.equal(
     profileView.parse(await (await check('/profiles', owner.session, 201, 'POST', fields)).json()).id,
     profile.id,
   );
+  const renamed = profileView.parse(await (await check(root, owner.session, 200, 'PATCH', { name: 'Studio books', color: 'ocean' })).json());
+  assert.equal(renamed.name, 'Studio books');
+  assert.equal(renamed.color, 'ocean');
+  assert.equal(renamed.kind, 'Business');
   const list = async (path: string, token: string) =>
     ((await (await check(path, token, 200)).json()) as { items: { id: string }[] }).items;
   assert.deepEqual(await list(root + '/expenses', owner.session), []);
@@ -92,6 +100,12 @@ export async function exerciseProfiles(base: string, owner: ProfileTestAccount, 
     );
   const privateToken = await writeToken(owner);
   await check(root + '/expenses', privateToken.token, 403);
+  const ownerToken = await writeToken(owner, profile.id);
+  const brand = profileView.parse(await (await check(root, ownerToken.token, 200, 'PATCH', { color: 'clay' })).json());
+  assert.equal(brand.color, 'clay');
+  assert.equal(brand.name, renamed.name);
+  await check(root, ownerToken.token, 403, 'PATCH', { archived: true });
+  await check('/developer/tokens/' + ownerToken.id, owner.session, 204, 'DELETE');
   const inviteMember = async () =>
     inviteView.parse(
       await (
@@ -127,6 +141,30 @@ export async function exerciseProfiles(base: string, owner: ProfileTestAccount, 
   const scopedToken = await writeToken(guest, profile.id);
   assert.match(scopedToken.token.slice(0, 4), /^fbs_$/);
   await check('/expenses', scopedToken.token, 403);
+  const discover = async () => directoryView.parse(await (await check('/profiles', scopedToken.token, 200)).json());
+  const detail = profileView.parse(await (await check(root, scopedToken.token, 200)).json());
+  assert.equal(detail.role, 'editor');
+  assert.deepEqual(detail.tools, ['expenses']);
+  assert.deepEqual(await discover(), { profiles: [detail], archived: [], invitations: [] });
+  await check(root, privateToken.token, 403);
+  await check('/profiles', privateToken.token, 403);
+  await check(root, scopedToken.token, 403, 'PATCH', { name: 'Renamed by token' });
+  await check(root, guest.session, 403, 'PATCH', { color: 'jade' });
+  const appPath = root + '/expense-apps';
+  const app = { name: 'Studio Metro', category: 'General' };
+  for (const name of ['  Studio  Metro  ', 'studio metro']) {
+    assert.deepEqual(expenseAppView.parse(await (await check(appPath, scopedToken.token, 200, 'POST', { name })).json()), app);
+  }
+  await check(appPath, scopedToken.token, 400, 'POST', { name: 'Bad\u0001Name' });
+  const apps = expenseAppView.array().parse(await (await check(appPath, guest.session, 200)).json());
+  assert.equal(apps.filter(item => item.name === app.name).length, 1);
+  await check(root + '/categories', scopedToken.token, 201, 'POST', { name: 'Studio travel', icon: 'train', color: '#555555' }, randomUUID());
+  await check(root + '/people', scopedToken.token, 201, 'POST', { name: 'Studio team', icon: 'person', color: '#555555' }, randomUUID());
+  const catalog = catalogOutput.parse(await (await check(root + '/catalog', scopedToken.token, 200)).json());
+  assert.ok(catalog.categories.includes('Studio travel') && catalog.people.some(p => p.name === 'Studio team'));
+  assert.ok(catalog.platforms.some(p => p.name === app.name));
+  const personal = catalogOutput.parse(await (await check('/catalog', privateToken.token, 200)).json());
+  assert.ok(!personal.categories.includes('Studio travel') && !personal.people.some(p => p.name === 'Studio team') && !personal.platforms.some(p => p.name === app.name));
   const bytes = Buffer.from('%PDF-1.4\nSynthetic profile receipt\n%%EOF');
   const expense = {
     amount: 1652.29,
@@ -152,8 +190,12 @@ export async function exerciseProfiles(base: string, owner: ProfileTestAccount, 
   await check(memberPath, owner.session, 204, 'PATCH', { role: 'viewer', tools: ['expenses'] });
   await check(entry, scopedToken.token, 403, 'PATCH', { amount: 99 });
   await check(entry, scopedToken.token, 200);
+  assert.equal((await discover()).profiles[0].role, 'viewer');
+  await check(appPath, scopedToken.token, 403, 'POST', { name: 'Viewer payment' });
   const outstanding = await inviteMember();
   await check(memberPath, owner.session, 204, 'DELETE');
+  await check('/profiles', scopedToken.token, 403);
+  await check(root, scopedToken.token, 403);
   await check('/profiles/invitations/' + outstanding.id + '/accept', guest.session, 403, 'POST');
   await check(entry + '/receipt', guest.session, 403);
   await check(acceptPath, guest.session, 403, 'POST');
@@ -191,6 +233,7 @@ export async function exerciseProfiles(base: string, owner: ProfileTestAccount, 
   return [
     'profile-isolation-and-receipt',
     'profile-sharing-and-revocation',
+    'profile-api-discovery-and-expense-catalog',
     'profile-limit-and-private-restore',
   ];
 }
