@@ -1610,19 +1610,40 @@
       ]
     },
     "privacy-policy": {
-      "intro": "This policy explains how FinBuddy handles the information you enter, which features share data and how to reach the maintainer. Effective 11 December 2026.",
+      "intro": "This policy explains how FinBuddy handles the information you enter, which features share data and how to reach the maintainer. Effective 13 December 2026.",
       "sections": [
         {
           "id": "who-and-what",
           "title": "Who handles your information",
           "paragraphs": [
-            "FinBuddy is a household finance project maintained by Vishruth Harithsa. This policy covers the public website, the signed-in FinBuddy workspace, its FinVision planning features and the FinBuddy API.",
-            "You can read the guides and explore fictional demo records without creating an account. To save your own household data, sign in."
+            "FinBuddy is a household finance project maintained by Vishruth Harithsa. This policy covers the public website, the signed-in FinBuddy workspace, its FinVision planning features, the FinBuddy API and the Android closed beta.",
+            "You can read the guides and explore fictional demo records without creating an account. To save your household records on the web, sign in. The Android closed beta also supports device-only storage."
           ],
           "links": [
             [
               "Email the maintainer",
               "mailto:me@theharithsa.com"
+            ]
+          ]
+        },
+        {
+          "id": "android-closed-beta",
+          "title": "FinBuddy for Android · closed beta",
+          "paragraphs": [
+            "Version 1.0.0 lets you explore a sample household or keep your records on this phone. You do not need an account. Cloud sign-in, sync, shared profiles and developer tokens are unavailable in this version.",
+            "The app uses your entries to calculate balances, track spending and bills, and show budgets, savings and forecasts. It encrypts your saved device ledger and attached receipts with a key held in Android Keystore. Your appearance settings stay on the device. Leaving the sample household clears changes to the sample.",
+            "Scanning is optional. You can take a photo with your camera app or choose an image or PDF with the Android file picker. Google ML Kit reads the receipt on the device. Images, receipt text and recognition results stay on your device during recognition. FinBuddy uses the results to suggest expense details for you to review. The app may keep temporary receipt copies in its private cache while importing or viewing a file.",
+            "Google ML Kit sends technical and usage information to Google over HTTPS for diagnostics and analytics. This can include an installation identifier, app version, device and operating system details, image dimensions and format, recognition events, errors and processing times. The web analytics preference applies only to the browser. Google describes how it uses these metrics in the links below.",
+            "You can edit or delete individual records in the app. Switching workspaces leaves your saved device ledger intact. Clearing FinBuddy storage in Android settings or uninstalling the app erases the local ledger, app copies of receipts, cache and preferences. Original files in other apps remain under your control. The maintainer cannot recover your local records. For privacy questions, email me@theharithsa.com without attaching financial records or receipts."
+          ],
+          "links": [
+            [
+              "How Google ML Kit processes data",
+              "https://developers.google.com/ml-kit/terms"
+            ],
+            [
+              "ML Kit data disclosures for Android",
+              "https://developers.google.com/ml-kit/android-data-disclosure"
             ]
           ]
         },
