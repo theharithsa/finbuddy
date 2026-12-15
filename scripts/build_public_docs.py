@@ -270,7 +270,7 @@ def build(root, output, hosting=False, environment='prod'):
                 shutil.copytree(root / 'public' / name, staged / name)
             for name in ('manifest.json', 'sw.js', 'favicon.ico'):
                 shutil.copyfile(root / 'public' / name, staged / name)
-        for name in ('landing.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js',) if hosting else ())):
+        for name in ('landing.css', 'android.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js',) if hosting else ())):
             shutil.copyfile(root / 'site' / name, staged / name)
         (staged / 'media').mkdir()
         for source in (root / 'site/media').iterdir():
@@ -294,6 +294,16 @@ def build(root, output, hosting=False, environment='prod'):
             for route in ('app?demo=1', 'signin', 'finvision?demo=1'):
                 home = home.replace(f'href="{route}"', f'href="{app}{route}"')
         write('index.html', home.replace('<!-- platform-head -->', platform))
+        android_head = ('<link rel="canonical" href="https://myfinbuddy.app/android">'
+                        '<link rel="stylesheet" href="../android.css">'
+                        '<meta property="og:image" content="https://myfinbuddy.app/media/android-home.png">')
+        if hosting and environment == 'preprod':
+            android_head += '<meta name="robots" content="noindex">'
+        write('android/index.html', document(
+            'FinBuddy for Android | Join the Google Play beta',
+            'Join the Android beta to scan bills, plan savings and track household spending together.',
+            '../', '../' if hosting else app,
+            (root / 'site/android.html').read_text(encoding='utf-8'), android_head))
         for slug, data in guides.items():
             validate_guide(slug, data)
             write('docs/' + slug + '.html', render(slug, {**data, 'project': config['project']}, hosting))

@@ -62,6 +62,15 @@ class PublicDocsTests(unittest.TestCase):
                 self.assertIn('href="' + ('' if hosting else APP_ORIGIN + '/') + 'signin"', home)
                 self.assertEqual('/entry.js' in home, hosting)
                 self.assertNotIn('id="root"', home)
+                self.assertIn('href="android/"', home)
+                android = (output / 'android/index.html').read_text(encoding='utf-8')
+                self.assertIn('name="source-revision" content="' + revision, android)
+                self.assertIn('href="../docs/privacy-policy.html#android-closed-beta"', android)
+                group = android.index('https://groups.google.com/g/finbuddy-android-closed-beta')
+                invite = android.index('https://play.google.com/apps/testing/app.myfinbuddy.android')
+                install = android.index('https://play.google.com/store/apps/details?id=app.myfinbuddy.android')
+                self.assertLess(group, invite)
+                self.assertLess(invite, install)
                 for code in ERRORS:
                     self.assertIn('id="error-' + str(code) + '"',
                                   (output / 'errors' / (str(code) + '.html')).read_text(encoding='utf-8'))
