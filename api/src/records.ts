@@ -147,11 +147,32 @@ function defaults(user: UserRecord, name: ResourceName, input: Record<string, un
   return {};
 }
 
+function createJournal(db: Firestore, scope: FinancialScope) {
+  const root = typeof scope === 'string' ? db.collection(dataNamespace + '/finbuddyDeveloper').doc(scope) : financeRoot(db, scope);
+  return root.collection('creates');
+}
+
+export async function saveImportedExpense(db: Firestore, tx: Transaction, scope: FinancialScope, id: string, expense: Record<string, unknown>) {
+  const record = ownerCollection(db, scope, resource('expenses').collection).doc(id);
+  const operation = createJournal(db, scope).doc(digest('android-sms\0' + id));
+  const [existing, saved] = await tx.getAll(record, operation);
+  if (saved.exists) {
+    if (!existing.exists) throw new ApiError(409, 'record_removed', 'This SMS expense has already been removed.');
+    return;
+  }
+  const createdAt = new Date().toISOString();
+  if (!existing.exists) {
+    const contributor = typeof scope === 'string' ? {} : { createdBy: scope.actorName, createdByUid: scope.actor };
+    tx.create(record, { ...expense, createdAt, ...contributor });
+    rememberApp(tx, db, scope, 'expenses', expense.app);
+  }
+  tx.create(operation, { recordId: id, createdAt });
+}
+
 export async function createRecord(db: Firestore, user: UserRecord, name: ResourceName, body: unknown, key: string, uid: FinancialScope = user.uid, receipt?: PreparedReceipt) {
   const input = requestData(resource(name).write, body);
   const fingerprint = digest(JSON.stringify(receipt ? [input, receipt.name, receipt.fingerprint] : input));
-  const journal = typeof uid === 'string' ? db.collection(dataNamespace + '/finbuddyDeveloper').doc(uid) : financeRoot(db, uid);
-  const operation = journal.collection('creates').doc(digest([name, ...(typeof uid === 'string' ? [] : [user.uid]), key].join('\0')));
+  const operation = createJournal(db, uid).doc(digest([name, ...(typeof uid === 'string' ? [] : [user.uid]), key].join('\0')));
   const records = ownerCollection(db, uid, resource(name).collection);
   const record = records.doc();
   return db.runTransaction(async (tx) => {

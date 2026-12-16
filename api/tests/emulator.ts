@@ -67,6 +67,84 @@ test('shared profiles keep receipts, quotas and permissions isolated across acco
 
 const expense = { amount: 125.99, category: 'Food & Dining', description: 'Synthetic expense', date: '2026-01-12' };
 
+test('Android SMS locks a profile to one phone and routes expenses to its assigned ledger', async () => {
+  const [owner, editor] = await Promise.all([account(undefined, true), account(undefined, true)]);
+  const business = randomUUID();
+  const route = '/profiles/' + business;
+  const phones = [randomUUID(), randomUUID()];
+  const devicePath = '/android/sms-import/device';
+  const expensePath = '/android/sms-import/expenses';
+  type Action = 'status' | 'assign' | 'release';
+  const device = (action: Action, profileId: string | null, installationId: string, token = owner.idToken) =>
+    api(devicePath, token, 'POST', { action, profileId, installationId });
+  const fingerprint = randomUUID().replaceAll('-', '').repeat(2);
+  const add = (profileId: string | null, installationId: string, token = owner.idToken) =>
+    api(expensePath, token, 'POST', { profileId, installationId, fingerprint, expense });
+  const status = async (response: Response, expected: number) => {
+    const data = await response.json() as Record<string, unknown>;
+    assert.equal(response.status, expected, JSON.stringify(data));
+    return data;
+  };
+
+  await status(await api('/profiles', owner.idToken, 'POST', {
+    id: business, name: 'Emulator business', kind: 'Business', color: 'ocean',
+  }), 201);
+  const invitation = await status(await api(route + '/invitations', owner.idToken, 'POST', {
+    email: editor.email, role: 'editor', tools: ['expenses'],
+  }), 201);
+  await status(await api('/profiles/invitations/' + invitation.id + '/accept', editor.idToken, 'POST'), 200);
+
+  const answers = await Promise.all(phones.map((phone) => device('assign', null, phone)));
+  assert.deepEqual(answers.map((result) => result.status).sort(), [200, 409]);
+  const personalPhone = phones[answers.findIndex((result) => result.status === 200)];
+  const businessPhone = phones.find((phone) => phone !== personalPhone)!;
+  assert.equal((await status(await device('status', null, businessPhone), 200)).state, 'on_another_device');
+  await status(await device('assign', business, businessPhone), 200);
+  await status(await device('assign', business, personalPhone), 409);
+  await status(await device('assign', business, randomUUID(), editor.idToken), 409);
+  await status(await device('release', business, personalPhone), 200);
+  assert.equal((await status(await device('status', business, businessPhone), 200)).state, 'on_this_device');
+
+  const id = 'android-sms-' + fingerprint;
+  assert.equal((await status(await add(null, personalPhone), 200)).id, id);
+  assert.equal((await status(await add(business, businessPhone), 200)).id, id);
+  const refused = await status(await add(business, personalPhone), 409);
+  assert.deepEqual(refused.error && (refused.error as {code: string}).code, 'sms_device_required');
+  assert.equal((await add(null, randomUUID(), (await mint(owner.idToken, 'read-write')).token)).status, 401);
+  await status(await api(expensePath, owner.idToken, 'POST', {
+    profileId: business, installationId: businessPhone, fingerprint, expense: { ...expense, body: 'Synthetic text' },
+  }), 400);
+  const assignment = `http://${firestoreHost}/v1/projects/${project}/databases/(default)/documents/prod/data/androidSmsProfiles/profile:${business}`;
+  const headers = { Authorization: `Bearer ${owner.idToken}` };
+  assert.equal((await fetch(assignment, { headers })).status, 403);
+  assert.equal((await fetch(assignment, {
+    method: 'PATCH', headers: { ...headers, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields: { device: { stringValue: 'denied' } } }),
+  })).status, 403);
+  const personalRecord = db.doc(`prod/data/users/${owner.localId}/expenses/${id}`);
+  const businessRecord = db.doc(`prod/data/profiles/${business}/expenses/${id}`);
+  assert.equal((await personalRecord.get()).get('amount'), expense.amount);
+  assert.equal((await businessRecord.get()).get('createdByUid'), owner.localId);
+  await status(await api(route + '/expenses/' + id, editor.idToken, 'PATCH', { description: 'Edited business expense' }), 200);
+  await status(await add(business, businessPhone), 200);
+  assert.equal((await businessRecord.get()).get('description'), 'Edited business expense');
+  assert.equal((await personalRecord.get()).get('description'), expense.description);
+  await personalRecord.delete();
+  await status(await add(null, personalPhone), 409);
+  assert.equal((await personalRecord.get()).exists, false);
+
+  await status(await device('release', business, businessPhone), 200);
+  await status(await add(business, businessPhone), 409);
+  const editorPhone = randomUUID();
+  await status(await device('assign', business, editorPhone, editor.idToken), 200);
+  assert.equal((await api(route + '/members/' + editor.localId, owner.idToken, 'PATCH', {
+    role: 'viewer', tools: ['expenses'],
+  })).status, 204);
+  await status(await add(business, editorPhone, editor.idToken), 403);
+  await status(await device('assign', business, personalPhone), 200);
+  assert.equal((await status(await device('status', null, businessPhone), 200)).state, 'available');
+});
+
 test('shared-project rules separate prod/preprod and synthetic account permissions', async () => {
   const prod = await account();
   const partner = await account();
