@@ -7,7 +7,7 @@ import { dataNamespace } from './deployment';
 import { ApiError } from './errors';
 import type { FinancialScope } from './financial-scope';
 import { accessTo, permit } from './profile-access';
-import { saveImportedExpense } from './records';
+import { saveImportedExpense, saveSmsHistory, smsHistoryStatuses } from './records';
 import { digest } from './tokens';
 
 const destination = z.strictObject({ profileId: profileId.nullable(), installationId: z.uuid() });
@@ -15,10 +15,18 @@ export const smsDeviceInput = destination.extend({ action: z.enum(['status', 'as
 export const smsDeviceState = z.object({
   state: z.enum(['available', 'on_this_device', 'on_another_device', 'released']),
 });
-export const smsExpenseInput = destination.extend({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/), expense: expenseWrite });
+const smsEntry = z.strictObject({ fingerprint: z.string().regex(/^[0-9a-f]{64}$/), expense: expenseWrite });
+export const smsExpenseInput = destination.extend(smsEntry.shape);
+export const smsHistoryInput = destination.extend({ expenses: z.array(smsEntry).min(1).max(20) });
+export const smsHistoryResult = z.object({ results: z.array(z.object({
+  id: z.string(), status: z.enum(smsHistoryStatuses),
+})) });
 export const smsExpenseResult = z.object({ id: z.string() });
 
 type Assignment = { device: string; uid: string; membershipKey: string | null };
+const deviceConflict = () => new ApiError(409, 'sms_device_conflict',
+  'SMS import is already on for this profile on another phone. Turn it off there to use this phone.');
+
 
 function profileAssignment(db: Firestore, uid: string, profile: string | null) {
   return db.collection(dataNamespace + '/androidSmsProfiles').doc(profile ? `profile:${profile}` : `personal:${uid}`);
@@ -63,7 +71,7 @@ export async function smsDevice(db: Firestore, uid: string, input: z.infer<typeo
     }
     if (holder && holder.device !== device.id && await assignmentStillValid(db, tx, profile, holder)) {
       if (action === 'status') return { state: 'on_another_device' };
-      throw new ApiError(409, 'sms_device_conflict', 'SMS import is already on for this profile on another phone. Turn it off there to use this phone.');
+      throw deviceConflict();
     }
     if (action === 'status') {
       return { state: holder?.device === device.id && holder.membershipKey === (access?.key ?? null)
@@ -81,20 +89,37 @@ export async function smsDevice(db: Firestore, uid: string, input: z.infer<typeo
   });
 }
 
-export async function importSmsExpense(db: Firestore, session: DecodedIdToken, input: z.infer<typeof smsExpenseInput>) {
-  const { profileId: profile, installationId, expense, fingerprint } = input;
+async function importScope(
+  db: Firestore, tx: Transaction, session: DecodedIdToken, input: z.infer<typeof destination>, automatic: boolean,
+): Promise<FinancialScope> {
+  const { profileId: profile, installationId } = input;
   const uid = session.uid;
   const device = installation(db, uid, installationId);
+  const access = profile ? await expensesAccess(db, tx, uid, profile) : undefined;
+  const holder = (await tx.get(profileAssignment(db, uid, profile))).data() as Assignment | undefined;
+  if (automatic && (holder?.device !== device.id || holder.membershipKey !== (access?.key ?? null))) {
+    throw new ApiError(409, 'sms_device_required', 'Turn on SMS import for this profile on this phone before syncing.');
+  }
+  if (!automatic && holder && holder.device !== device.id && await assignmentStillValid(db, tx, profile, holder)) {
+    throw deviceConflict();
+  }
+  const actorName = typeof session.name === 'string' && session.name.trim() ? session.name.trim().slice(0, 100) : 'FinBuddy member';
+  return access ? { ...access, actor: uid, actorName, required: ['expenses'] } : uid;
+}
+
+export async function importSmsExpense(db: Firestore, session: DecodedIdToken, input: z.infer<typeof smsExpenseInput>) {
   return db.runTransaction(async (tx) => {
-    const access = profile ? await expensesAccess(db, tx, uid, profile) : undefined;
-    const holder = (await tx.get(profileAssignment(db, uid, profile))).data() as Assignment | undefined;
-    if (holder?.device !== device.id || holder.membershipKey !== (access?.key ?? null)) {
-      throw new ApiError(409, 'sms_device_required', 'Turn on SMS import for this profile on this phone before syncing.');
-    }
-    const actorName = typeof session.name === 'string' && session.name.trim() ? session.name.trim().slice(0, 100) : 'FinBuddy member';
-    const scope: FinancialScope = access ? { ...access, actor: uid, actorName, required: ['expenses'] } : uid;
-    const id = 'android-sms-' + fingerprint;
-    await saveImportedExpense(db, tx, scope, id, expense);
+    const scope = await importScope(db, tx, session, input, true);
+    const id = 'android-sms-' + input.fingerprint;
+    await saveImportedExpense(db, tx, scope, id, input.expense);
     return { id };
+  });
+}
+
+export async function importSmsHistory(db: Firestore, session: DecodedIdToken, input: z.infer<typeof smsHistoryInput>) {
+  return db.runTransaction(async (tx) => {
+    const scope = await importScope(db, tx, session, input, false);
+    const entries = input.expenses.map(({ fingerprint, expense }) => ({ id: 'android-sms-' + fingerprint, expense }));
+    return { results: await saveSmsHistory(db, tx, scope, entries) };
   });
 }

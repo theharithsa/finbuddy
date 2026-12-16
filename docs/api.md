@@ -36,6 +36,8 @@ The Android app uses a Firebase session to check, assign or release its installa
 
 `POST /android/sms-import/expenses` verifies that installation and current Expenses access again when committing the expense. Retries use a stable expense ID and preserve existing edits. Only parsed expense fields and a transaction fingerprint are sent. The message, sender and local attachment stay on the phone.
 
+`POST /android/sms-import/history` accepts up to 20 parsed alerts in review order. A signed-in member can run a one-time import for a profile available to this phone. The transaction verifies Expenses access and checks whether another phone holds an active assignment. Each result reports whether the expense was added, already imported, previously removed, or skipped because that profile already has the same amount. Amounts are compared in paise across the entire profile, including expenses added earlier in the batch.
+
 ## Endpoints
 
 All routes use `/api/v1`. Swagger is at `/api/v1/docs` and the machine-readable OpenAPI 3.1 document is at `/api/v1/openapi.json`.
