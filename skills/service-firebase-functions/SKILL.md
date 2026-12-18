@@ -5,6 +5,8 @@ description: Maintain FinBuddy's deployed callable contract and reconcile the hi
 
 # FinBuddy Firebase Functions
 
+Treat functions/package-lock.json as a separate dependency tree. Check the nested eslint-plugin-import semver resolution after changes. Run `npm --prefix functions ci`, `npm --prefix functions audit --audit-level=high` and `npm --prefix functions run build`. A dependency fix here does not change the API deployment target.
+
 Read the [continuation](continuation.md) and [observability contract](../../docs/observability.md). Firebase lists `chatWithKautilya` as Gen 2, Node.js 22, in `us-central1`. The active web route shows Coming soon.
 
 - `functions/src/index.ts` is historical. It exports `chatWithGemini` and `getFinancialInsights`, which differ from the current deployed entrypoint. Reconcile the actual deployed implementation, Auth context, input/output types, region and secret names before a Functions release.

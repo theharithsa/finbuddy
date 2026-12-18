@@ -1,5 +1,7 @@
 # FinBuddy foundation continuation
 
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issue #271 adds a PR skill check. The initial release-foundation job lacked the merge base. Both callers of scripts/check.sh now fetch history. Verify that a continuation-only site patch fails and that a complete multi-service patch passes. Review the actual instructions manually before merge.
+
 Current architecture correction, [#184](https://github.com/theharithsa/finbuddy/issues/184), supersedes the two-project plan below. Both branches deploy to `finbuddy-2025`, Hosting targets `prod` and `preprod`, with `prod/data` and `preprod/data` roots and environment-bound backend/token/receipt paths. FinVision is explicitly preserved. Follow [consolidation](../../docs/firebase-consolidation.md) and current issue evidence; historical deployments below are not acceptance of this migration. The owner authorised the configured India CS MCP credential for the production ingest secret; do not treat a new credential as a prerequisite.
 
 

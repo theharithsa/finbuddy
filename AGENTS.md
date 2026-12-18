@@ -5,6 +5,7 @@
 - Preserve existing work under [safety](.agents/skills/app-launchpad/references/safety.md).
 - Use [issue-linked PR delivery](.agents/skills/app-launchpad/references/github-release.md).
 - Apply the [secrets and trust policy](.agents/skills/app-launchpad/references/safety.md).
+- Every change must update the relevant [skills/](skills/README.md) SKILL.md in the same PR. For each affected service also update its continuation and review catalog metadata.
 - Maintain [service skills and continuation](.agents/skills/app-launchpad/references/services.md).
 - Run applicable [tests](.agents/skills/app-launchpad/references/testing.md).
 - Report only [source-owned evidence](.agents/skills/app-launchpad/references/evidence.md).

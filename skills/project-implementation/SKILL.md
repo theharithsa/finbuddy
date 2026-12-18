@@ -5,6 +5,8 @@ description: Implement FinBuddy features or fixes through the issue-linked App L
 
 # FinBuddy implementation
 
+Include the affected SKILL.md and service continuation with each implementation or dependency PR. Follow the [update checklist](../README.md) and review all owners when paths overlap.
+
 Start from the checked `main` revision and use the [delivery procedure](../../docs/delivery.md). Use the [catalog](../catalog.json) to find the source owners and read their continuations.
 
 - Trace the active entrypoint before modifying a similarly named legacy component. The [web skill](../service-web/SKILL.md) identifies the account and demo paths.

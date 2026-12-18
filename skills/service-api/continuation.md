@@ -1,5 +1,7 @@
 # API continuation
 
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [backend workflow](https://github.com/theharithsa/finbuddy/actions/runs/49970136944) passed. Check all three routes against the Android client before changing response fields. Google Play approval is separate.
+
 [Android SMS imports (#267)](https://github.com/theharithsa/finbuddy/issues/267) use two Firebase-session routes to manage one phone assignment per profile and import parsed expenses. Assignment documents are server-only. The import transaction checks the assignment and Expenses grant before creating a stable expense ID. Keep SMS bodies and senders out of API payloads and telemetry.
 
 [SMS history (#269)](https://github.com/theharithsa/finbuddy/issues/269) uses a session-only batch route. The batch transaction checks the active phone assignment and compares amounts inside the destination ledger. Keep per-alert results and stable expense IDs consistent across retries.
