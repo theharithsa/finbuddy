@@ -27,6 +27,12 @@ class SkillUpdates(unittest.TestCase):
         self.assertTrue(missing_updates({'other.txt', 'skills/catalog.json'}, CATALOG))
         self.assertFalse(missing_updates({'other.txt', 'skills/project-handoff/SKILL.md'}, CATALOG))
 
+    def test_both_foundation_jobs_fetch_history(self):
+        for name in ('foundation', 'finbuddy'):
+            workflow = (ROOT / '.github/workflows' / (name + '.yml')).read_text(encoding='utf-8')
+            checkout = workflow.split('sh scripts/check.sh')[0].rsplit('actions/checkout@', 1)[1]
+            self.assertIn('fetch-depth: 0', checkout)
+
     def test_complete_service_update(self):
         paths = {'package-lock.json', 'skills/service-web/SKILL.md', 'skills/service-web/continuation.md'}
         self.assertFalse(missing_updates(paths, CATALOG))
