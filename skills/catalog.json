@@ -171,14 +171,17 @@
       "id": "foundation-tooling",
       "skillId": "service-foundation-tooling",
       "sourcePaths": [
-        "scripts"
+        "scripts",
+        ".github/workflows",
+        "schemas"
       ],
       "entrypoints": [
         "scripts/check_foundation.py",
         "scripts/add_service_skill.py",
         "scripts/release-control.mts",
         "scripts/deploy-release.mts",
-        "scripts/live-acceptance.mts"
+        "scripts/live-acceptance.mts",
+        "scripts/check_skill_updates.py"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -193,17 +196,25 @@
         "sh scripts/check.sh"
       ],
       "continuation": "skills/service-foundation-tooling/continuation.md",
-      "lastReviewedRevision": "22fdc36bf8e6f7aa2f2a31f9b394dcb04575b115"
+      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
     },
     {
       "id": "web",
       "skillId": "service-web",
       "sourcePaths": [
-        "src"
+        "src",
+        "site",
+        "public",
+        "package.json",
+        "package-lock.json",
+        "docs/public-guides.json",
+        "tests/browser"
       ],
       "entrypoints": [
         "src/main.tsx",
-        "src/App.tsx"
+        "src/App.tsx",
+        "site/index.html",
+        "site/android.html"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -225,7 +236,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "22fdc36bf8e6f7aa2f2a31f9b394dcb04575b115"
+      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
     },
     {
       "id": "firebase-functions",
@@ -249,13 +260,15 @@
         "npm --prefix functions run build"
       ],
       "continuation": "skills/service-firebase-functions/continuation.md",
-      "lastReviewedRevision": "22fdc36bf8e6f7aa2f2a31f9b394dcb04575b115"
+      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
     },
     {
       "id": "firebase-data",
       "skillId": "service-firebase-data",
       "sourcePaths": [
-        "src/lib"
+        "src/lib",
+        "api/src/android-sms.ts",
+        "firestore.indexes.json"
       ],
       "entrypoints": [
         "firestore.rules",
@@ -277,7 +290,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-firebase-data/continuation.md",
-      "lastReviewedRevision": "22fdc36bf8e6f7aa2f2a31f9b394dcb04575b115"
+      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
     },
     {
       "id": "api",
@@ -288,7 +301,8 @@
       "entrypoints": [
         "api/src/index.ts",
         "api/src/openapi.ts",
-        "api/src/expense-events.ts"
+        "api/src/expense-events.ts",
+        "api/src/android-sms.ts"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -307,7 +321,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --config firebase.api.json --only auth,firestore,functions,storage --project demo-finbuddy \"npm --prefix api run test:emulator\""
       ],
       "continuation": "skills/service-api/continuation.md",
-      "lastReviewedRevision": null
+      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
     }
   ]
 }

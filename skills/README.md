@@ -1,5 +1,11 @@
 # FinBuddy skills catalog
 
+## Every change includes a skill update
+
+Update the applicable SKILL.md in this folder in the same pull request, including fixes, dependency bumps and documentation edits. Describe what changed, how to check it and what can go wrong. For each affected service also update continuation.md with evidence and remaining work. Check catalog paths, commands and lastReviewedRevision against the source you reviewed. Avoid empty edits and copied release history.
+
+Run `python scripts/check_skill_updates.py origin/preprod HEAD` after committing. Foundation compares the PR branch with its merge base, including removed and renamed source files. It checks registered paths and file presence. Reviewers still check accuracy and changes to dependencies across service boundaries. Add missing guidance to bot branches before merging.
+
 Read [catalog.json](catalog.json), select the workflow and service skills for the changed paths, then read the affected continuations. [AGENTS.md](../AGENTS.md) routes agents here from the template entrypoint.
 
 | Task | Skill |
@@ -19,6 +25,7 @@ Read [catalog.json](catalog.json), select the workflow and service skills for th
 
 | Service boundary | Skill |
 | --- | --- |
+| REST, OpenAPI and Android SMS imports | [API](service-api/SKILL.md) |
 | React workspace and Hosting | [Web](service-web/SKILL.md) |
 | Firebase Auth, Firestore and receipt storage | [Firebase data](service-firebase-data/SKILL.md) |
 | Firebase callable | [Functions](service-firebase-functions/SKILL.md) |

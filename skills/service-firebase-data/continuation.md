@@ -1,5 +1,7 @@
 # Firebase data continuation
 
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issues #267 and #269 added server-controlled SMS assignment and history import. A one-time import may run without an active assignment if another phone does not hold the profile. Automatic imports require the assigned installation.
+
 [Shared profiles (#244)](https://github.com/theharithsa/finbuddy/issues/244). Memberships, invitations, shared financial rows and receipts use separate server-owned paths. Keep direct client access closed. Archive and restore rotate the membership generation and preserve financial records.
 
 [Custom expense apps (#234)](https://github.com/theharithsa/finbuddy/issues/234) stores names under `{env}/data/users/{uid}/expenseApps`. The web and REST writers save the expense and custom name atomically. Check owner isolation and reuse after deleting an expense. Receipt files use `{env}/receipts/{uid}/`.

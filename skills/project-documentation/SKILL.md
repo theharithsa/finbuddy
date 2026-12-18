@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+For Android changes compare the mobile release notes, [API contract](../../docs/api.md) and the public privacy guide. Verify the group, Play invitation and installation links in order. Label previews clearly. Keep the synthetic reviewer recordings separate from the product tour and confirm the linked version plays anonymously.
+
 Use the [service inventory](../../docs/services.md) and current source to identify the owning document. Edit `docs/public-guides.json` for handbook and policy content, `site/` for the homepage and shared styles, and `scripts/public_site.py` for shared navigation, old page addresses and error views. Build both public sites with `python scripts/build_public_docs.py` and follow changed links on desktop and phone, and update the relevant skills and continuation for operational changes.
 
 - Distinguish available web features, the synthetic demo and planned capabilities. Check named routes, field defaults, screenshots and release labels against the actual UI before publication.

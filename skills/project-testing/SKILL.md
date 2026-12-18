@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Run `python scripts/check_skill_updates.py origin/preprod HEAD` on the committed branch and `python -m unittest discover -s tests -p test_skill_updates.py` for ownership changes. When a receipt journey times out, distinguish OCR completion from saving and reload. Verify the stored file, selected date, app and fixture cleanup before attributing the failure to scanning.
+
 Use the [test catalog](../../docs/testing.md) and the [service catalog](../catalog.json) to select checks. Run `sh scripts/check.sh` for catalog, skill, evidence and Markdown changes.
 
 | Affected boundary | Verification |

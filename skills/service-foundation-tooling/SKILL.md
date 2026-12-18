@@ -5,6 +5,8 @@ description: Maintain the foundation validators, service registration and opt-in
 
 # FinBuddy foundation tooling
 
+Foundation runs [skill coverage](../../scripts/check_skill_updates.py) from scripts/check.sh. Pull requests need both Git commits and their merge base. Keep full checkout history in foundation.yml. Update the ownership tests when registering a service. A passing check only proves the expected files changed.
+
 Owner is theharithsa. Scope is repository validation and TypeScript release-control tooling plus the GitHub checks. Use the continuation for FinBuddy provider and revision evidence. Read [catalog](../catalog.json), [continuation](continuation.md) and the [service contract](../../.agents/skills/app-launchpad/references/services.md).
 
 | Entry/module | Contract and extension point |

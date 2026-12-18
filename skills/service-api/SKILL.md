@@ -5,11 +5,13 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 # FinBuddy REST API
 
+Android uses Firebase sessions for POST /android/sms-import/device, /expenses and /history under the same prefix. See [SMS import](../../docs/api.md#android-sms-import). Recheck Expenses edit access and the installation inside the transaction. History accepts up to 20 ordered alerts and compares amounts in paise across the profile, including earlier additions in the batch. Test retries, previously removed expenses and assignment conflicts.
+
 Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [release plan](../../docs/release-plan.md). The Node.js 22 Gen 2 HTTP function is `api/src/index.ts` in the `finbuddy-api` Firebase codebase. Use [its own Firebase configuration](../../firebase.api.json) for deployment and emulator tests. Hosting rewrites `/api/v1/**` to the deployed function.
 
 - Shared finances use /profiles/{profileId} and the existing financial schemas. Check membership and tool grants on requests and again inside write transactions. Exercise recipient-bound invitations, role changes and stale tokens with two synthetic accounts.
 - Derive the owner UID from the validated credential. Admin SDK calls bypass Firestore rules, so use only the owned collection for data requests. Keep `finbuddyApiTokens` and `finbuddyDeveloper` outside the browser-owned data tree.
-- Store the verifier hash and token metadata. Only return the raw credential on successful issuance. Keep private responses uncached and accept Firebase ID tokens only at Developer Options and owner planning routes.
+- Store the verifier hash and token metadata. Only return the raw credential on successful issuance. Keep private responses uncached and verify session-only access for Developer Options, owner planning, profile administration and Android SMS operations against the route definitions.
 - The token contract uses a UTC timestamp for dated credentials and `expiresAt: null` for non-expiring credentials. Apply the same expiry check when authenticating, listing, and pruning tokens. Revocation and account disablement apply to both kinds.
 - Keep write validators, operation routing, and Swagger schemas aligned. Use the shared household transaction for bill payments and the create transaction's idempotency record for retries.
 - Protect receipt references with the owner prefix, configured bucket, and response size cap. Do not fetch arbitrary receipt URLs or return their download tokens.

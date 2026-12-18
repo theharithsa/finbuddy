@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [Android tour release](https://github.com/theharithsa/finbuddy/issues/264#issuecomment-7747016954) passed four viewport checks. Installation with an enrolled account remains unverified. The subsequent 1.3.0 review recording lives in site/media/finbuddy-android-sms-130-review.mp4.
+
 The homepage links to the Android beta at /android/. Build the static page from site/android.html and site/android.css. Verify the Google Group, Play opt-in and store listing in order against the Android repository. Keep preview features distinct from the released beta. See #264.
 
 [Profile parity (#249)](https://github.com/theharithsa/finbuddy/issues/249). Personal, Household and Business share MoneyHome, Overview, Ledger, the expense editor, deletion dialog and expense libraries. SharedCatalog connects the same library components to profile API callbacks. Keep starter-template amount preferences scoped per user and profile. Check both widths and exercise an Expenses-only viewer.
