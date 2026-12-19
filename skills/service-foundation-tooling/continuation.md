@@ -1,5 +1,7 @@
 # FinBuddy foundation continuation
 
+Release control resolves the [pinned Android API source](../../api/android-source.lock.json) before computing or verifying the API digest. The public site build checks the same revision's page, policy and media before packaging. Use staged acceptance whenever the pin changes.
+
 Current architecture correction, [#184](https://github.com/theharithsa/finbuddy/issues/184), supersedes the two-project plan below. Both branches deploy to `finbuddy-2025`, Hosting targets `prod` and `preprod`, with `prod/data` and `preprod/data` roots and environment-bound backend/token/receipt paths. FinVision is explicitly preserved. Follow [consolidation](../../docs/firebase-consolidation.md) and current issue evidence; historical deployments below are not acceptance of this migration. The owner authorised the configured India CS MCP credential for the production ingest secret; do not treat a new credential as a prerequisite.
 
 

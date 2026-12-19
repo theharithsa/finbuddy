@@ -134,6 +134,12 @@ async function github<T>(path: string): Promise<T> {
 }
 
 function git(...args: string[]): string { return execFileSync('git', args, { encoding: 'utf8' }).trim(); }
+
+async function apiDigest(): Promise<string> {
+  execFileSync(process.execPath, ['api/scripts/sync-android-source.mjs', 'api'], { stdio: 'inherit' });
+  return digestDirectory('api', new Set(['node_modules', 'dist']));
+}
+
 async function output(values: Record<string, string | number>): Promise<void> {
   assert.ok(process.env.GITHUB_OUTPUT);
   await appendFile(process.env.GITHUB_OUTPUT, Object.entries(values).map(([key, value]) => `${key}=${value}\n`).join(''));
@@ -148,7 +154,7 @@ async function main(): Promise<void> {
       createdAt: new Date().toISOString(), project: 'finbuddy-2025',
       preprodSite: 'finbuddy-2025-preprod', preprodRoot: 'preprod/data', productionRoot: 'prod/data',
       preprodDigest: await digestDirectory('release/preprod'), productionDigest: await digestDirectory('release/production'),
-      apiDigest: await digestDirectory('api', new Set(['node_modules', 'dist'])),
+      apiDigest: await apiDigest(),
     };
     validateCandidate(receipt, receipt.sourceSha, receipt.sourceTree);
     await writeFile('release/receipt.json', JSON.stringify(receipt, null, 2) + '\n');
@@ -184,7 +190,7 @@ async function main(): Promise<void> {
     }
     assert.equal(await digestDirectory('release/preprod'), row.preprodDigest, 'Pre-production artifact changed');
     assert.equal(await digestDirectory('release/production'), row.productionDigest, 'Production artifact changed');
-    assert.equal(await digestDirectory('api', new Set(['node_modules', 'dist'])), row.apiDigest, 'API source changed');
+    assert.equal(await apiDigest(), row.apiDigest, 'API source changed');
     process.stdout.write(`Verified candidate ${row.sourceSha} from run ${row.runId}, attempt ${row.runAttempt}.\n`);
   } else throw new Error('Use release-control.mts create, resolve or verify');
 }

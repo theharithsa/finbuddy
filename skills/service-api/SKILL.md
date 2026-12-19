@@ -12,6 +12,7 @@ Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [r
 - Store the verifier hash and token metadata. Only return the raw credential on successful issuance. Keep private responses uncached and accept Firebase ID tokens only at Developer Options and owner planning routes.
 - The token contract uses a UTC timestamp for dated credentials and `expiresAt: null` for non-expiring credentials. Apply the same expiry check when authenticating, listing, and pruning tokens. Revocation and account disablement apply to both kinds.
 - Keep write validators, operation routing, and Swagger schemas aligned. Use the shared household transaction for bill payments and the create transaction's idempotency record for retries.
+- Load the Android SMS operations from the [pinned Android source](../../api/android-source.lock.json). The API build verifies source checksums before compiling it. Keep Firebase session authentication, published paths and ledger transactions compatible with installed Android builds.
 - Protect receipt references with the owner prefix, configured bucket, and response size cap. Do not fetch arbitrary receipt URLs or return their download tokens.
 - Write custom expense app names in the same owner-scoped transaction as the expense. Verify GET /catalog cannot return another owner’s apps.
 - Use the isolated Auth, Firestore, Functions and Storage emulators. Keep optional OTel resource identity `finbuddy-api` and emit only the registered route, method and status.
