@@ -24,7 +24,7 @@ import { newProfile, resourceTools, updateProfile } from './profile-operations';
 import { discardReceipt, prepareReceipt, receiptInput, type PreparedReceipt } from './profile-receipts';
 import type { FinancialScope, SharedScope } from './financial-scope';
 import { planningDispatch } from './planning-routes';
-import { importSmsExpense, importSmsHistory, smsDevice, smsDeviceInput, smsExpenseInput, smsHistoryInput } from './android-sms';
+import { dispatchAndroidOperation, handlesAndroidOperation } from './android/routes';
 
 const app = initializeApp();
 const db = getFirestore(app);
@@ -94,15 +94,9 @@ async function dispatch(operation: Operation, request: Request, response: Respon
     return jsonReply(response, 200, { status: 'ok' });
   }
   const token = bearer(request.get('Authorization'));
-  if (operation.id.startsWith('android-sms-')) {
+  if (handlesAndroidOperation(operation.id)) {
     const session = await sessionUser(auth, token);
-    const body = requestBody(request);
-    switch (operation.id) {
-      case 'android-sms-device': return jsonReply(response, 200, await smsDevice(db, session.uid, requestData(smsDeviceInput, body)));
-      case 'android-sms-expense': return jsonReply(response, 200, await importSmsExpense(db, session, requestData(smsExpenseInput, body)));
-      case 'android-sms-history': return jsonReply(response, 200, await importSmsHistory(db, session, requestData(smsHistoryInput, body)));
-      default: throw notFound();
-    }
+    return jsonReply(response, 200, await dispatchAndroidOperation(operation.id, db, session, requestBody(request)));
   }
   if (operation.id === 'profiles-list' && isApiToken(token)) {
     const { membership } = await authenticatePrincipal(db, auth, token, false, false, boundProfile);

@@ -17,6 +17,7 @@ Owner is theharithsa. Scope is repository validation and TypeScript release-cont
 | `scripts/repository_ruleset.py` | Local preview by default; explicit authorized apply and read-back verification |
 | `scripts/check.sh` | The shared CI/local/catalog entrypoint: foundation, links, tests; fails before later steps after error |
 | `scripts/release-control.mts` | Candidate hashes, trusted-run/owner receipt, age, source and promotion-tree validation; rejects invalid evidence before cloud authentication |
+| [Android source sync](../../api/scripts/sync-android-source.mjs) | Resolves the Android revision and verifies every source file against [its pin](../../api/android-source.lock.json) before API compilation and public site assembly |
 | `scripts/deploy-release.mts`, `live-acceptance.mts` | Explicit project deployment and guarded hosted synthetic verification; require the authorized release scope and preserve component recovery metadata |
 
 ## Registration and recovery

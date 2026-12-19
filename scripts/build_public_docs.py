@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import tempfile
 from urllib.parse import unquote, urlsplit
 
@@ -244,11 +245,20 @@ def validate_guide(slug, data):
             raise ValueError(f'{slug}: expected a local link or HTTPS URL')
 
 
+def resolve_android_site(root):
+    return Path(subprocess.check_output(
+        ['node', str(root / 'api/scripts/sync-android-source.mjs'), 'site'], text=True,
+    ).strip())
+
+
 def build(root, output, hosting=False, environment='prod'):
     config = json.loads((root / 'docs/public-guides.json').read_text(encoding='utf-8'))
     guides = config['guides']
     if set(guides) != set(GUIDES):
         raise ValueError('The public guide catalog and navigation must match.')
+    android = resolve_android_site(root)
+    android_privacy = json.loads((android / 'android-privacy.json').read_text(encoding='utf-8'))
+    guides['privacy-policy']['sections'].insert(1, android_privacy)
     revision = os.getenv('FINBUDDY_SOURCE_REVISION') or os.getenv('VITE_RELEASE_REVISION') or os.getenv('GITHUB_SHA')
     if revision and not re.fullmatch('[0-9a-f]{40}', revision):
         raise ValueError('Invalid source revision')
@@ -270,12 +280,17 @@ def build(root, output, hosting=False, environment='prod'):
                 shutil.copytree(root / 'public' / name, staged / name)
             for name in ('manifest.json', 'sw.js', 'favicon.ico'):
                 shutil.copyfile(root / 'public' / name, staged / name)
-        for name in ('landing.css', 'android.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js',) if hosting else ())):
+        for name in ('landing.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js',) if hosting else ())):
             shutil.copyfile(root / 'site' / name, staged / name)
+        shutil.copyfile(android / 'android.css', staged / 'android.css')
         (staged / 'media').mkdir()
-        for source in (root / 'site/media').iterdir():
-            if source.is_file() and not source.is_symlink() and (source.suffix in MEDIA_SUFFIXES or source.name in MEDIA_LICENSES):
-                shutil.copyfile(source, staged / 'media' / source.name)
+        for source_root in (root / 'site/media', android / 'media'):
+            for source in source_root.iterdir():
+                if source.is_file() and not source.is_symlink() and (source.suffix in MEDIA_SUFFIXES or source.name in MEDIA_LICENSES):
+                    target = staged / 'media' / source.name
+                    if target.exists():
+                        raise ValueError(f'Duplicate public media file: {source.name}')
+                    shutil.copyfile(source, target)
         home = (root / 'site/index.html').read_text(encoding='utf-8')
         home = home.replace(PROVIDER_ORIGIN + '/', APP_ORIGIN + '/')
         chapters = json.loads((root / 'site/product-tour.json').read_text(encoding='utf-8'))
@@ -303,7 +318,7 @@ def build(root, output, hosting=False, environment='prod'):
             'FinBuddy for Android | Join the Google Play beta',
             'Join the Android beta to scan bills, plan savings and track household spending together.',
             '../', '../' if hosting else app,
-            (root / 'site/android.html').read_text(encoding='utf-8'), android_head))
+            (android / 'android.html').read_text(encoding='utf-8'), android_head))
         for slug, data in guides.items():
             validate_guide(slug, data)
             write('docs/' + slug + '.html', render(slug, {**data, 'project': config['project']}, hosting))
@@ -344,5 +359,5 @@ if __name__ == '__main__':
                 build(ROOT, Path(scratch) / 'pages')
                 build(ROOT, Path(scratch) / 'hosting', True)
         print('Public site, documentation and local links passed.')
-    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError) as error:
         raise SystemExit(f'Public site build failed: {error}')
