@@ -11,7 +11,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 
-from build_public_docs import GUIDES, build
+from build_public_docs import GUIDES, build, resolve_android_site
 from public_site import APP_ORIGIN, ERRORS, LEGACY
 from check_docs_impact import has_decision
 
@@ -23,6 +23,12 @@ class PublicDocsTests(unittest.TestCase):
         (root / 'docs').mkdir()
         shutil.copyfile(ROOT / 'docs/public-guides.json', root / 'docs/public-guides.json')
         shutil.copytree(ROOT / 'public', root / 'public')
+        for relative in ('api/android-source.lock.json', 'api/scripts/sync-android-source.mjs'):
+            target = root / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, target)
+        android = resolve_android_site(ROOT)
+        shutil.copytree(android, root / android.relative_to(ROOT))
         return root
 
     def test_build_publishes_only_curated_pages_and_preserves_legacy_links(self):
@@ -66,6 +72,10 @@ class PublicDocsTests(unittest.TestCase):
                 android = (output / 'android/index.html').read_text(encoding='utf-8')
                 self.assertIn('name="source-revision" content="' + revision, android)
                 self.assertIn('href="../docs/privacy-policy.html#android-closed-beta"', android)
+                privacy = (output / 'docs/privacy-policy.html').read_text(encoding='utf-8')
+                self.assertIn('id="android-closed-beta"', privacy)
+                for video in ('finbuddy-android-sms-review.mp4', 'finbuddy-android-sms-130-review.mp4'):
+                    self.assertTrue((output / 'media' / video).is_file(), video)
                 group = android.index('https://groups.google.com/g/finbuddy-android-closed-beta')
                 invite = android.index('https://play.google.com/apps/testing/app.myfinbuddy.android')
                 install = android.index('https://play.google.com/store/apps/details?id=app.myfinbuddy.android')

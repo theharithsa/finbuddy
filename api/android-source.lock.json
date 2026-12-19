@@ -1,0 +1,19 @@
+{
+  "revision": "d7f2cc60d62bc13c18eac7d3be1d9746d7df5bb2",
+  "files": {
+    "api/src/android/expenses.ts": "3e63671958506f09a3407f13c2e0573a1d8d2fe15488720c518696fdd9d42d96",
+    "api/src/android/routes.ts": "e031555b515032c80e6faa4ec3d17b69c368360398f1619c43db77c8e71a2e16",
+    "api/src/android/sms.ts": "d6f4e629812817413aed13a5ecc444653af553664f9f9158d87d2f5e65aaa96b",
+    "api/tests/android/sms-emulator.ts": "92faf860c477c2485cc7e94de53af99f05666d5a7a879342f96c81c11eb25b03",
+    "site/android-privacy.json": "eaa3f90b5dac0d7606cc0fbdc95d50e2ff829bd20f00e094cac2fd263da0908a",
+    "site/android.css": "adc1a398ac270fb97a456db0a03d305b228ba8af46ae995da7c684edd4e0c579",
+    "site/android.html": "a2fe02e6cda65644cb2e7bdfcdee1f4263acfc31005de0b2b354586a285f7336",
+    "site/media/android-expense.png": "4e9ebfa77471021fc5a361183fdd95fe816bb80670ea4458525d385abd7f6a07",
+    "site/media/android-finvision.png": "bbd6b9d58932aec2aab593e3eb18318bdaab6e4b35dcb6c96650bf0ac28a0a48",
+    "site/media/android-home.png": "b43386b703144e82e5dddb99e21ffa983dd276779f3ab61bc0f2e5069e10ae23",
+    "site/media/android-night.png": "4d15d368451071de3c1f3c204daa531a97a637882ebfb1d2aca5d2e13ec52bad",
+    "site/media/android-profiles.png": "d35ff1f13f621d9e8cb79dbf073c2682d0a5643c086373a11f11868c998406c6",
+    "site/media/finbuddy-android-sms-130-review.mp4": "e986a2f3fac39cb8d363f8cca73902ce3e16e0d777a2b566c64567321de4febd",
+    "site/media/finbuddy-android-sms-review.mp4": "0af63c39460a9dc0a09090c32ff46b9952bba4ae9b1d70568508860262c73a78"
+  }
+}

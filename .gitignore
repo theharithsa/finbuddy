@@ -45,3 +45,5 @@ __pycache__/
 test-results/
 playwright-report/
 /.generated/
+/api/src/android/
+/api/tests/android/
