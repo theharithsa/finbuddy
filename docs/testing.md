@@ -50,3 +50,12 @@ For an installed Chrome channel, set `FINBUDDY_BROWSER_CHANNEL=chrome`. Browser 
 | FIN-14 | Open Preferences by default, navigate to Developer Options by keyboard, and create and revoke a non-expiring token in the narrow Settings layout. The API emulator verifies both token lifetimes, read-only scope, expiry cleanup and owner-only revocation. |
 
 Live Google sign-in, tenant signal searchability and model responses require distinct verification. The [release plan](release-plan.md) describes the boundary between emulator and Hosting evidence.
+
+## Spending Calendar
+
+Run both web TypeScript checks (`npm run typecheck` and `npm run typecheck:release`) and the calendar unit and browser suites. Then repeat these checks on the deployed source.
+
+1. Open `/app?demo=1` at 320, 390, 768, 960 and 1366 px. Compare Expenses → List without filters to Calendar for the same month. Check weekday alignment, amounts, visible focus and the month buttons in both themes.
+2. Select a date by keyboard and pointer. Compare its full total to the purchases. Check Previous month and Today, blank future dates and the streak range. Return to a filtered List and verify the search persists.
+3. Use a disposable signed-in editor on phone and desktop. Add ₹322.75 on an empty day, edit to ₹325.50 and delete it. Confirm ₹0 after deletion. Check a viewer cannot edit and switching profiles clears selection. Remove fixtures even after a failed assertion.
+4. Follow the README and release links to the spending-calendar section on both documentation hosts. Record the deployed source, test results and cleanup in the release issue.

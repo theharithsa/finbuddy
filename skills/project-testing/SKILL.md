@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Run the [hosted calendar checks](../../docs/testing.md#spending-calendar) for each release target. Record widths, source revision and synthetic cleanup alongside the hosted results.
+
 Run the SpendingCalendar unit tests for leap years, date boundaries, paise and complete ledgers. Run tests/browser/spending-calendar.spec.ts for alignment, date selection and returning to List. Check empty and future days separately.
 
 Run `python scripts/check_skill_updates.py origin/preprod HEAD` on the committed branch and `python -m unittest discover -s tests -p test_skill_updates.py` for ownership changes. When a receipt journey times out, distinguish OCR completion from saving and reload. Verify the stored file, selected date, app and fixture cleanup before attributing the failure to scanning.

@@ -237,7 +237,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "911c0240276241f01417a622fe8f287475cdce33"
+      "lastReviewedRevision": "a7f0d061ebf0ae62836d6fbdd83d057a9851a265"
     },
     {
       "id": "firebase-functions",
