@@ -16,11 +16,12 @@ class SkillUpdates(unittest.TestCase):
                          ['skills/service-web/SKILL.md'])
 
     def test_multiple_services_and_dependencies(self):
-        paths = {'api/src/android-sms.ts', 'functions/package-lock.json', 'skills/service-api/SKILL.md'}
+        paths = {'api/android-source.lock.json', 'functions/package-lock.json', 'skills/service-api/SKILL.md'}
         self.assertEqual(missing_updates(paths, CATALOG), [
             'skills/service-api/continuation.md', 'skills/service-firebase-data/SKILL.md',
             'skills/service-firebase-data/continuation.md', 'skills/service-firebase-functions/SKILL.md',
-            'skills/service-firebase-functions/continuation.md'])
+            'skills/service-firebase-functions/continuation.md', 'skills/service-web/SKILL.md',
+            'skills/service-web/continuation.md'])
 
     def test_docs_and_unmapped_changes(self):
         self.assertEqual(missing_updates({'docs/api.md'}, CATALOG), ['skills/project-documentation/SKILL.md'])

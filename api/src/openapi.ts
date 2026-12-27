@@ -5,7 +5,7 @@ import { expenseAppInput, expenseAppView, catalogOutput, documentId, errorOutput
 import type { ProfileTool } from '../shared/profiles';
 import { profileOperations } from './profile-operations';
 import { planningOperations } from './planning-routes';
-import { smsDeviceInput, smsDeviceState, smsExpenseInput, smsExpenseResult, smsHistoryInput, smsHistoryResult } from './android-sms';
+import { androidOperations } from './android/routes';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 export type Access = 'read' | 'write' | 'session' | 'public' | 'planning-read' | 'planning-write';
@@ -36,9 +36,7 @@ function crud(name: string, entry: (typeof resources)[keyof typeof resources]): 
 
 export const operations: Operation[] = [
   ...planningOperations,
-  { id: 'android-sms-device', method: 'POST', path: '/android/sms-import/device', tag: 'Android', summary: 'Check, assign or release this installation for a profile', access: 'session', request: smsDeviceInput, response: smsDeviceState },
-  { id: 'android-sms-expense', method: 'POST', path: '/android/sms-import/expenses', tag: 'Android', summary: 'Save a parsed expense from the assigned installation', access: 'session', request: smsExpenseInput, response: smsExpenseResult },
-  { id: 'android-sms-history', method: 'POST', path: '/android/sms-import/history', tag: 'Android', summary: 'Import earlier payment alerts with per-expense duplicate results', access: 'session', request: smsHistoryInput, response: smsHistoryResult },
+  ...androidOperations,
   { id: 'health', method: 'GET', path: '/health', tag: 'Service', summary: 'Check API availability', access: 'public', response: z.object({ status: z.literal('ok') }) },
   { id: 'profile', method: 'GET', path: '/profile', tag: 'Account', summary: 'Get the current account', access: 'read', response: profileOutput },
   { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get built-in and saved categories, expense apps and people', access: 'read', response: catalogOutput },

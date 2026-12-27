@@ -5,7 +5,9 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
-The public [Android page](../../site/android.html) uses site/android.css. The site builder emits android/index.html for Firebase and GitHub Pages. Test the homepage badge, /android redirect, join steps, phone layouts and privacy anchor. An anonymous store response cannot prove installation. Check preview labels against the Android release track.
+The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the beta page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.
+
+Test the homepage badge, /android redirect, join steps, phone layouts and privacy anchor. An anonymous store response cannot prove installation. Check preview labels against the Android release track.
 
 Read the [continuation](continuation.md), [design](../../docs/design.md), and [release plan](../../docs/release-plan.md). The web service uses React, Vite and TypeScript with `src/main.tsx` and `src/App.tsx` as entrypoints.
 

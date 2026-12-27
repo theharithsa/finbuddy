@@ -5,6 +5,7 @@
   "engines": { "node": "22" },
   "main": "dist/src/index.js",
   "scripts": {
+    "prebuild": "node scripts/sync-android-source.mjs api",
     "build": "tsc",
     "test": "npm run build && node --test dist/tests/*.test.js",
     "test:emulator": "node --test dist/tests/emulator.js"

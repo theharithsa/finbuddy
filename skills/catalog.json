@@ -214,7 +214,7 @@
         "src/main.tsx",
         "src/App.tsx",
         "site/index.html",
-        "site/android.html"
+        "api/android-source.lock.json"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -267,7 +267,7 @@
       "skillId": "service-firebase-data",
       "sourcePaths": [
         "src/lib",
-        "api/src/android-sms.ts",
+        "api/android-source.lock.json",
         "firestore.indexes.json"
       ],
       "entrypoints": [
@@ -302,7 +302,7 @@
         "api/src/index.ts",
         "api/src/openapi.ts",
         "api/src/expense-events.ts",
-        "api/src/android-sms.ts"
+        "api/android-source.lock.json"
       ],
       "owner": "theharithsa",
       "status": "active",
