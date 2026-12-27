@@ -1,3 +1,4 @@
+import { SpendingCalendar } from './SpendingCalendar';
 import { useMemo, useState } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, ReceiptText, Search, SlidersHorizontal, X } from '@/components/brand/Icons';
 import { ExpenseCard } from '@/components/ExpenseCard';
@@ -28,6 +29,7 @@ interface Filters {
 const defaults: Filters = { category: '', person: '', sort: 'date' };
 
 export function Ledger({ expenses, categories, people, range, onRangeChange, onEdit, onDelete, onAdd, onReceipt }: LedgerProps) {
+  const [calendar, setCalendar] = useState(false);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(defaults);
   const [filterOpen, setFilterOpen] = useState(false);
@@ -78,16 +80,24 @@ export function Ledger({ expenses, categories, people, range, onRangeChange, onE
     setVisible(30);
   }
 
+  const renderExpense = (expense: Expense) => <ExpenseCard key={expense.id} expense={expense} categories={categories} people={people}
+              onReceipt={onReceipt && expense.hasReceipt ? () => onReceipt(expense) : undefined} onEdit={onEdit ? () => onEdit(expense) : undefined} onDelete={onDelete ? () => onDelete(expense) : undefined} />;
+
   return (
     <>
       <header className="m3-page-heading">
         <div><span className="m3-page-kicker">Everyday money</span><h1>Expenses</h1><p>See where it went, one day at a time.</p></div>
-        {fullMonth ? <div className="m3-month-control" role="group" aria-label="Expense period">
+        {!calendar && (fullMonth ? <div className="m3-month-control" role="group" aria-label="Expense period">
           <Button variant="ghost" size="icon" aria-label="Previous month" onClick={() => changeRange(monthRange(shiftMonth(month, -1)))}><ChevronLeft size={20} /></Button>
           <span aria-live="polite"><CalendarDays size={17} />{periodLabel}</span>
           <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => changeRange(monthRange(shiftMonth(month, 1)))}><ChevronRight size={20} /></Button>
-        </div> : <div className="m3-period-label"><CalendarDays size={17} /><span>{periodLabel}</span><Button variant="ghost" size="sm" onClick={() => changeRange(monthRange(localDate().slice(0, 7)))}>This month</Button></div>}
+        </div> : <div className="m3-period-label"><CalendarDays size={17} /><span>{periodLabel}</span><Button variant="ghost" size="sm" onClick={() => changeRange(monthRange(localDate().slice(0, 7)))}>This month</Button></div>)}
       </header>
+      <div role="group" className="spend-switch" aria-label="Expense view">
+        <button type="button" aria-pressed={!calendar} onClick={() => setCalendar(false)}><ReceiptText size={18}/>List</button>
+        <button type="button" aria-pressed={calendar} onClick={() => setCalendar(true)}><CalendarDays size={18}/>Calendar</button>
+      </div>
+      {calendar ? <SpendingCalendar expenses={expenses} initialMonth={fullMonth ? month : localDate().slice(0,7)} renderExpense={renderExpense}/> : <>
 
       <section className="m3-ledger-summary" aria-label="Spending summary">
         <span className="m3-summary-icon"><ReceiptText size={24} /></span>
@@ -132,12 +142,12 @@ export function Ledger({ expenses, categories, people, range, onRangeChange, onE
         </div> : [...groups].map(([date, group]) => (
           <div className="m3-expense-group" key={date}>
             {date && <h2>{formatDate(date)}</h2>}
-            <ul>{group.map((expense) => <ExpenseCard key={expense.id} expense={expense} categories={categories} people={people}
-              onReceipt={onReceipt && expense.hasReceipt ? () => onReceipt(expense) : undefined} onEdit={onEdit ? () => onEdit(expense) : undefined} onDelete={onDelete ? () => onDelete(expense) : undefined} />)}</ul>
+            <ul>{group.map(renderExpense)}</ul>
           </div>
         ))}
         {filtered.length > visible && <Button variant="ghost" className="m3-load-more" onClick={() => setVisible(visible + 30)}>Show more expenses</Button>}
       </section>
+      </>}
     </>
   );
 }

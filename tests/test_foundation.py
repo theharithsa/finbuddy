@@ -32,7 +32,11 @@ class FoundationTests(unittest.TestCase):
         catalog = json.loads((root / 'skills/catalog.json').read_text())
         for service in catalog['services']:
             for source in service['sourcePaths']:
-                (root / source).mkdir(parents=True, exist_ok=True)
+                if (ROOT / source).is_file():
+                    (root / source).parent.mkdir(parents=True, exist_ok=True)
+                    (root / source).touch(exist_ok=True)
+                else:
+                    (root / source).mkdir(parents=True, exist_ok=True)
             for path in (*service['entrypoints'], *service['contracts']):
                 entry = root / path
                 entry.parent.mkdir(parents=True, exist_ok=True)

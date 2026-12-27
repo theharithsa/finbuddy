@@ -5,6 +5,8 @@ description: Resume FinBuddy work or leave a verifiable handoff for the next ses
 
 # FinBuddy handoff
 
+Before handoff, compare the PR diff with [service ownership](../catalog.json). Record the source revision reviewed, changed behavior, tests and remaining work in the relevant service continuation. Keep repeatable procedures in SKILL.md.
+
 Read the [catalog](../catalog.json), the affected service continuations and [release evidence](../../qa/evidence.json). Verify the remote branch, current PR or issue, and provider state if they affect the next action.
 
 - Record the inspected Git SHA, current issue/PR, service contracts, verified checks and unresolved decisions. Use [the evidence policy](../../.agents/skills/app-launchpad/references/evidence.md) to distinguish a deployed artifact from a passing smoke check.

@@ -2,6 +2,8 @@
 
 The [Android repository](https://github.com/theharithsa/FinBuddy-Mobile-Android/tree/main/integration) owns the SMS import source. This API compiles the [pinned Android files](../../api/android-source.lock.json) and serves the existing routes. [Android issue #3](https://github.com/theharithsa/FinBuddy-Mobile-Android/issues/3) covers the one-phone assignment and parsed-expense import. Preserve the server-only assignment documents, Expenses permission check and stable expense identifiers.
 
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [backend workflow](https://github.com/theharithsa/finbuddy/actions/runs/49970136944) passed. Check all three routes against the Android client before changing response fields. Google Play approval is separate.
+
 [Android issue #9](https://github.com/theharithsa/FinBuddy-Mobile-Android/issues/9) covers the session-only history route. The batch transaction checks phone assignment and compares amounts inside the destination ledger. Use the isolated API tests to verify retries and per-alert results. Keep SMS bodies and senders out of API payloads and telemetry.
 
 [Profile API (#249)](https://github.com/theharithsa/finbuddy/issues/249). A profile token discovers only its own workspace with GET /profiles. Read current grants at GET /profiles/{profileId}. Only its owner can PATCH profile metadata with a read/write token. Archive, restore and membership use a session. Catalogs and saved payment apps follow the same financial scope as expenses. Keep the OpenAPI tool grants and real two-account journey in sync.

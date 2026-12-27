@@ -82,7 +82,7 @@ class ContractTests(unittest.TestCase):
         good=subprocess.run(['sh',str(ROOT/'scripts/check.sh')],env=env,capture_output=True)
         self.assertEqual(good.returncode,0)
         self.assertEqual(calls.read_text().splitlines(), [
-            'scripts/check_foundation.py', 'scripts/check_links.py', 'scripts/check_docs_impact.py',
+            'scripts/check_foundation.py', 'scripts/check_links.py', 'scripts/check_docs_impact.py', 'scripts/check_skill_updates.py',
             'scripts/build_public_docs.py', '-m unittest discover -s tests -v',
         ])
         calls.write_text('');env['CHECK_LINK_EXIT']='3'
