@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[#281](https://github.com/theharithsa/finbuddy/issues/281) combines #227 and #228 with a jsdom update. The candidate locks ESLint 10.16.0, Radix Switch 1.4.4, jsdom 27.4.0 and parse5 8.1.1. The isolated npm audit reported zero findings. Check PR #272 for browser results before release.
+
 The homepage links to the Android beta at `/android/`. The [Android source pin](../../api/android-source.lock.json) supplies the beta page, media and Android privacy section. Compare both Hosting builds and the Pages output when changing the integration. Verify the Google Group, Play opt-in and store listing in order. [Android beta page issue](https://github.com/theharithsa/FinBuddy-Mobile-Android/issues/8)
 
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [Android tour release](https://github.com/theharithsa/finbuddy/issues/264#issuecomment-7747016954) passed four viewport checks. Installation with an enrolled account remains unverified.

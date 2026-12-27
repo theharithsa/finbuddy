@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+After root dependency updates run npm ci, npm audit --audit-level=low, lint, typecheck and the browser suite. Check Radix Switch with keyboard and pointer input. Run the DOM tests against the locked jsdom on Node 24.
+
 The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the beta page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.
 
 Test the homepage badge, /android redirect, join steps, phone layouts and privacy anchor. An anonymous store response cannot prove installation. Check preview labels against the Android release track.
