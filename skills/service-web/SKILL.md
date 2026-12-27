@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+The hosted homepage and app.html load site/android-choice.js. Keep browser launch behind an explicit tap and target only app.myfinbuddy.android with finbuddy://open/app. Never forward incoming queries, fragments or account data. Exclude preprod, embedded webviews, installed web apps and task links. Browser choice lasts for this tab when storage is available.
+
 Use site/landing.css for public motion shared with Android and guides, and src/styles/motion.css for the React workspace. Keep movement inside the no-preference media query. Do not animate amount values or recreate interactive controls to replay an entrance. The Android source remains pinned separately.
 
 For Calendar releases, check that the month total matches the unfiltered ledger, then verify a filtered List survives a round trip. Exercise mutations with a disposable signed-in editor. Demo cards intentionally omit editing and deletion.

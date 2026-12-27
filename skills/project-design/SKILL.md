@@ -5,6 +5,8 @@ description: Design FinBuddy journeys, Material 3 screens, and financial data co
 
 # FinBuddy design
 
+Keep the Android choice compact. Use one native dialog with keyboard dismissal, a visible browser action, an optional beta link and browser-first recovery. Check the illustration at 320 px and remove it in short landscape windows.
+
 Separate page entrances from frequent feedback. Keep money values, grid columns and focus targets stable. Use the existing CSS motion tokens, reserve circular controls for icons and match nested radii to the inset. Inspect actual phone and desktop frames with motion enabled and reduced.
 
 Review the [Spending Calendar prototype](../../design/spending-calendar.html) alongside the shared ledger. Use the same centred columns for weekdays, dates and totals. Keep navigation targets at least 44 px, abbreviate large amounts only in constrained cells, and show the full amount in the day breakdown. Day amounts use the selected profile’s expense date. Show zero only for loaded days, leave future dates blank and distinguish unavailable data. Keep the selected total readable without colour. A streak describes gaps in recorded spending, never a financial achievement.

@@ -1,0 +1,85 @@
+html:has(.fb-choice[open]) { overflow: hidden; }
+dialog.fb-choice {
+  --choice-ink: #261e37;
+  --choice-accent: #554198;
+  --choice-contrast: #fff;
+  --choice-soft: #ebe5fd;
+  --choice-border: #cdc3df;
+  --choice-text: #554e63;
+  --choice-paper: #fffbff;
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 28px clamp(20px, 6vw, 32px) 12px;
+  width: min(416px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 28px;
+  background: var(--choice-paper);
+  color: var(--choice-ink);
+  text-align: center;
+  font: 400 1rem/1.5 "Google Sans", "Google Sans Variable", system-ui, sans-serif;
+}
+.fb-choice::backdrop { background: rgb(20 13 39 / 58%); }
+.fb-choice .fb-choice-art { position: relative; color: var(--choice-accent); width: 190px; margin: 0 auto 20px; }
+.fb-choice-art svg { display: block; width: 100%; }
+.fb-choice-art span {
+  position: absolute;
+  inset: 32% auto auto 58%;
+  width: 18%;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: url('/icons/buddy-mark-v2.png') center / contain no-repeat;
+  transform: rotate(9deg);
+}
+.fb-choice h2[tabindex="-1"]:focus { outline: none; }
+.fb-choice h2 { margin: 0; font: inherit; font-size: 1.75rem; font-weight: 620; line-height: 1.2; letter-spacing: -.035em; }
+.fb-choice p { margin: 10px auto 24px; color: var(--choice-text); max-width: 32ch; }
+.fb-choice :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  padding: 10px 12px;
+  color: var(--choice-accent);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fb-choice :is(a, button):focus-visible { outline: 3px solid var(--choice-accent); outline-offset: 3px; }
+.fb-choice :is(.fb-choice-native, .fb-choice-web) { border: 0; }
+.fb-choice:not(.fb-choice-retry) a.fb-choice-native, .fb-choice-retry button.fb-choice-web { background: var(--choice-accent); color: var(--choice-contrast); }
+.fb-choice:not(.fb-choice-retry) button.fb-choice-web, .fb-choice-retry a.fb-choice-native { background: transparent; border: 1px solid var(--choice-border); margin-top: 12px; }
+.fb-choice a.fb-choice-beta { font-size: .9rem; margin-top: 6px; }
+.fb-choice :is(a, button) svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
+.fb-choice a.fb-choice-beta:active { background: var(--choice-soft); }
+@media (max-height: 540px) {
+  .fb-choice .fb-choice-art { display: none; }
+  dialog.fb-choice { padding-block: 16px 4px; max-height: calc(100dvh - 16px); }
+  .fb-choice p { margin-block: 6px 12px; }
+}
+@media (prefers-color-scheme: dark) {
+  dialog.fb-choice {
+    --choice-paper: #231e30;
+    --choice-ink: #f6edff;
+    --choice-text: #d2c9de;
+    --choice-soft: #3b3251;
+    --choice-accent: #d0bcff;
+    --choice-contrast: #311e61;
+    --choice-border: #887f98;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fb-choice[open] { animation: choice-in 220ms cubic-bezier(.2, 0, 0, 1); }
+  .fb-choice :is(a, button) { transition: scale 140ms ease-out; }
+  .fb-choice :is(a, button):active { scale: .98; }
+}
+@keyframes choice-in { from { opacity: .65; translate: 0 12px; } }

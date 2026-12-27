@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Run tests/browser/android-choice.spec.ts for ordinary Android entry, tab dismissal, failure recovery, keyboard, reduced motion and bypass links. Verify that the browser choice is stored before the click handler returns so immediate navigation cannot show the dialog again. Browser emulation can inspect the intent but cannot establish Android package resolution. Require the paired native emulator test and a Play-installed smoke test before announcing availability.
+
 Run tests/browser/motion.spec.ts alongside spending-calendar.spec.ts. Check keyboard opening and focus return, reduced motion, responsive controls and rupee glyphs with the bundled font loaded. Confirm a phone still shows the demo action beside its label.
 
 Run the [hosted calendar checks](../../docs/testing.md#spending-calendar) for each release target. Record widths, source revision and synthetic cleanup alongside the hosted results.

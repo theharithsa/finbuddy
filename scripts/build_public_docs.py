@@ -280,7 +280,7 @@ def build(root, output, hosting=False, environment='prod'):
                 shutil.copytree(root / 'public' / name, staged / name)
             for name in ('manifest.json', 'sw.js', 'favicon.ico'):
                 shutil.copyfile(root / 'public' / name, staged / name)
-        for name in ('landing.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js',) if hosting else ())):
+        for name in ('landing.css', 'guides.css', 'guide-redirect.js', 'tour.js', *(('entry.js', 'android-choice.js', 'android-choice.css') if hosting else ())):
             shutil.copyfile(root / 'site' / name, staged / name)
         shutil.copyfile(android / 'android.css', staged / 'android.css')
         (staged / 'media').mkdir()
@@ -300,7 +300,8 @@ def build(root, output, hosting=False, environment='prod'):
             platform = (f'<meta name="finbuddy-environment" content="{environment}"><meta name="finbuddy-firebase-project" content="finbuddy-2025">'
                         f'<meta name="finbuddy-revision" content="{revision or "local"}"><meta name="referrer" content="no-referrer">'
                         '<link rel="manifest" href="/manifest.json"><link rel="icon" type="image/png" href="/icons/buddy-favicon-v2.png">'
-                        '<link rel="apple-touch-icon" href="/icons/buddy-touch-v2.png"><script src="/entry.js"></script>')
+                        '<link rel="apple-touch-icon" href="/icons/buddy-touch-v2.png"><script src="/entry.js"></script>'
+                        '<script defer src="/android-choice.js"></script>')
             if environment == 'preprod':
                 home = home.replace('<body>', '<body><aside class="public-preprod">Pre-production · Synthetic data only</aside>')
                 platform += '<meta name="robots" content="noindex">'
