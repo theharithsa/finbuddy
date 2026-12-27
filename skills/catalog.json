@@ -214,7 +214,8 @@
         "src/main.tsx",
         "src/App.tsx",
         "site/index.html",
-        "api/android-source.lock.json"
+        "api/android-source.lock.json",
+        "src/features/workspace/Ledger.tsx"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -236,7 +237,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
+      "lastReviewedRevision": "911c0240276241f01417a622fe8f287475cdce33"
     },
     {
       "id": "firebase-functions",

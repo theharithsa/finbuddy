@@ -72,7 +72,7 @@
           ],
           "steps": [
             "On desktop or mobile, select your photo at the top, then Add profile. Enter a name such as Family or Studio, pick Household or Business, choose a colour and select Create profile. The new profile opens with an empty ledger.",
-            "On Home, use the month arrows for an earlier check-in. Open Expenses to review the ledger. More → Overview shows spending for the selected profile. Choose More → Categories, People or Recurring to organise the same expense form you use in Personal.",
+            "On Home, use the month arrows for an earlier check-in. Open Expenses → Calendar to see the whole month for this profile. Darker shades in light mode mean higher spending. Select a day to see the exact total and purchases. Blank future days do not count toward the longest streak without recorded expenses. Return to List to use your search and filters. More → Overview shows spending for the selected profile. Choose More → Categories, People or Recurring to organise the same expense form you use in Personal.",
             "Choose Add expense and save a purchase. Open Expenses to see who added it. Select your photo and switch back to Personal to return to your own records.",
             "To share, switch to the profile you own and choose your photo → Manage profile. Enter the person’s email, select their tools, choose Can view or Can edit and select Create invitation.",
             "The recipient can use the private link you send them or open their photo → Invitations & archive. They sign in with the matching verified email and select Accept invitation within seven days.",
