@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Explain both Android entry actions and how to continue on the web when an older installation cannot open browser links. Keep the beta instructions reachable without triggering the chooser.
+
 For guide styling changes, check deep links, mobile Browse guides, keyboard navigation and reduced motion. Keep instructional text visible without scroll animation support.
 
 Keep the [calendar walkthrough](https://myfinbuddy.app/docs/product.html#spending-calendar) linked from the README and release notes. Verify the anchor on both Hosting and Pages. Distinguish zero recorded expenses from an unrecorded purchase.
