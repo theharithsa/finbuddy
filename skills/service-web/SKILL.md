@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+The [calendar design](../../design/spending-calendar.html) is a standalone review file outside Hosting. For an approved implementation, reuse the Expenses ledger and profile permissions. Sum in paise, count linked payments once, and clear selection on profile switches. Do not publish sample data as a live fallback.
+
 After root dependency updates run npm ci, npm audit --audit-level=low, lint, typecheck and the browser suite. Check Radix Switch with keyboard and pointer input. Run the DOM tests against the locked jsdom on Node 24.
 
 The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the beta page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.

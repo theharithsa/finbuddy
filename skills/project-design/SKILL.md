@@ -5,6 +5,8 @@ description: Design FinBuddy journeys, Material 3 screens, and financial data co
 
 # FinBuddy design
 
+Review the [Spending Calendar prototype](../../design/spending-calendar.html) with sample data before implementation. Day amounts use the selected profile’s expense date. Show zero only for loaded days, leave future dates blank and distinguish unavailable data. Keep the selected total readable without colour. A streak describes gaps in recorded spending, never a financial achievement.
+
 Read the [approved decisions](../../docs/decisions.md), [design](../../docs/design.md), and affected [service skills](../README.md). Record unresolved decisions using the [App Launchpad discovery procedure](../../.agents/skills/app-launchpad/references/discovery.md).
 
 - Start with the household task and the smallest action it needs. Reuse the workspace shell, Material 3 roles, shared monochrome glyphs, INR formatting, and device-local appearance settings. Check narrow screens, keyboard focus, dark mode, and reduced motion.

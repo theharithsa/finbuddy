@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en-IN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Spending calendar · FinBuddy design preview</title>
+  <style>
+    @font-face {
+      font-family: Buddy;
+      src: url(../site/media/google-sans-latin-wght-normal.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --paper: #f6f5fb;
+      --card: #fff;
+      --ink: #211d32;
+      --muted: #655f75;
+      --accent: #6042bc;
+      --line: #e9e5f1;
+      --zero: #f5f4f9;
+      --low: #eae4ff;
+      --med: #d3c5ff;
+      --high: #9476de;
+      --max: #5533ad;
+    }
+    .dark {
+      color-scheme: dark;
+      --paper: #15121e;
+      --card: #211e2c;
+      --ink: #f7f2ff;
+      --muted: #c1b9d1;
+      --accent: #cbb8ff;
+      --line: #393448;
+      --zero: #302c3c;
+      --low: #433662;
+      --med: #594289;
+      --high: #9373dc;
+      --max: #cfbaff;
+    }
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font:
+        15px Buddy,
+        system-ui,
+        sans-serif;
+    }
+    main,
+    header {
+      max-width: 1170px;
+      margin: auto;
+      padding: 0 24px;
+    }
+    header,
+    .row,
+    .brand,
+    .controls,
+    .key,
+    .purchase,
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header,
+    .row {
+      justify-content: space-between;
+    }
+    header {
+      height: 72px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      font-size: 23px;
+      letter-spacing: -1px;
+      font-weight: 720;
+      gap: 6px;
+    }
+    .brand img {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+    }
+    .dark .brand img {
+      filter: brightness(2);
+    }
+    button,
+    select {
+      font: inherit;
+      color: inherit;
+      background: var(--zero);
+      border: 0;
+      cursor: pointer;
+      border-radius: 50px;
+      min-height: 42px;
+      padding: 0 14px;
+      font-weight: 600;
+    }
+    select {
+      background: var(--card);
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    svg {
+      width: 21px;
+      height: 21px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vertical-align: middle;
+    }
+    .controls {
+      gap: 6px;
+    }
+    .round {
+      width: 42px;
+      padding: 0;
+    }
+    h1,
+    h2,
+    p,
+    h3 {
+      margin: 0;
+    }
+    h1 {
+      letter-spacing: -1.6px;
+      font-size: clamp(28px, 3vw, 40px);
+      font-weight: 680;
+    }
+    h2 {
+      font-size: 22px;
+      letter-spacing: -0.6px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    p,
+    small,
+    .key {
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .intro {
+      margin: 32px 0 24px;
+      align-items: end;
+    }
+    .intro p {
+      margin-top: 4px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.94fr) minmax(310px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      padding: 25px;
+      border-radius: 28px;
+    }
+    #amount {
+      font-size: 35px;
+      letter-spacing: -1.4px;
+      display: block;
+    }
+    .month {
+      margin-bottom: 18px;
+    }
+    .month h2 {
+      margin-right: 10px;
+    }
+    #week,
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+    }
+    #week {
+      text-align: center;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 13px;
+      margin: 12px 0;
+    }
+    .day {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      min-height: 74px;
+      border-radius: 15px;
+      padding: 10px 11px;
+      font-size: 14px;
+      position: relative;
+    }
+    .day b {
+      font-size: 15px;
+      letter-spacing: -0.3px;
+      font-weight: 670;
+    }
+    .day[aria-pressed="true"] {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .day[aria-current="date"]:after {
+      content: "";
+      position: absolute;
+      right: 10px;
+      top: 15px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .future {
+      color: var(--muted);
+      background: none;
+      opacity: 0.8;
+      border: 1px dashed var(--line);
+    }
+    .l0 {
+      background: var(--zero);
+      color: var(--muted);
+    }
+    .l1 {
+      background: var(--low);
+    }
+    .l2 {
+      background: var(--med);
+    }
+    .l3 {
+      background: var(--high);
+      color: #19122e;
+    }
+    .l4 {
+      background: var(--max);
+      color: white;
+    }
+    .dark .l4 {
+      color: #201733;
+    }
+    .key {
+      font-size: 13px;
+      gap: 6px;
+      margin-top: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .key i {
+      display: block;
+      width: 15px;
+      height: 15px;
+      border-radius: 5px;
+    }
+    .key span {
+      margin-right: 8px;
+    }
+    .aside {
+      display: grid;
+      gap: 18px;
+    }
+    #details small {
+      font-size: 14px;
+    }
+    #total {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -1.3px;
+      margin: 8px 0 2px;
+    }
+    .purchase {
+      border-top: 1px solid var(--line);
+      padding: 16px 0;
+    }
+    .purchase:last-child {
+      padding-bottom: 0;
+    }
+    .purchase div {
+      flex: 1;
+    }
+    .purchase small {
+      display: block;
+      margin-top: 2px;
+    }
+    .purchase svg,
+    .streak svg {
+      color: var(--accent);
+    }
+    #items {
+      margin-top: 20px;
+    }
+    .streak {
+      background: var(--low);
+    }
+    .streak h2 {
+      margin: 12px 0 4px;
+      font-size: 25px;
+    }
+    .dots {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      margin-top: 18px;
+      justify-items: center;
+    }
+    .dots span {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      background: var(--card);
+      border-radius: 50%;
+      font-size: 13px;
+    }
+    .dots .quiet {
+      background: var(--accent);
+      color: var(--card);
+    }
+    footer {
+      padding: 22px 0 32px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button {
+        transition: transform 0.15s;
+      }
+      button:enabled:hover {
+        transform: translateY(-2px);
+      }
+    }
+    .compact {
+      display: none;
+    }
+    @media (max-width: 1100px) {
+      .compact {
+        display: inline;
+      }
+      .full {
+        display: none;
+      }
+    }
+    @media (max-width: 950px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .aside {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+      }
+    }
+    @media (max-width: 650px) {
+      header,
+      main {
+        padding: 0 12px;
+      }
+      header {
+        height: 62px;
+      }
+      .brand {
+        font-size: 19px;
+      }
+      .brand img {
+        width: 28px;
+        height: 28px;
+      }
+      .intro {
+        margin: 19px 4px 16px;
+      }
+      .intro p {
+        font-size: 13px;
+      }
+      .panel {
+        padding: 16px 12px;
+        border-radius: 21px;
+      }
+      .month {
+        align-items: start;
+        flex-direction: column;
+        gap: 9px;
+        margin: 0;
+      }
+      .month .controls {
+        width: 100%;
+      }
+      .month h2 {
+        margin-right: auto;
+        font-size: 19px;
+      }
+      #amount {
+        font-size: 28px;
+      }
+      #grid,
+      #week {
+        gap: 4px;
+      }
+      .day {
+        padding: 6px 1px;
+        align-items: center;
+        min-height: 54px;
+        font-size: 12px;
+        border-radius: 10px;
+      }
+      .day b {
+        font-size: clamp(10px, 2.8vw, 13px);
+      }
+      .day[aria-current="date"]:after {
+        right: 5px;
+        top: 7px;
+        width: 4px;
+        height: 4px;
+      }
+      .day[aria-pressed="true"] {
+        outline-offset: 0;
+      }
+      .aside {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+      .aside .panel {
+        padding: 20px;
+      }
+      .key {
+        margin-top: 14px;
+        font-size: 11px;
+        gap: 4px;
+      }
+      .key i {
+        width: 12px;
+        height: 12px;
+      }
+      .layout {
+        gap: 12px;
+      }
+      select {
+        padding: 0 6px;
+        font-size: 13px;
+      }
+      .intro {
+        display: block;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <img src="../site/media/buddy-mark-v2.png" alt="" />FinBuddy
+    </div>
+    <div class="controls">
+      <select id="profile" aria-label="Sample profile">
+        <option>Personal</option>
+        <option>Household</option>
+        <option>Business</option></select
+      ><button
+        class="round"
+        id="theme"
+        aria-label="Dark mode"
+        aria-pressed="false"
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M21 14A9 9 0 0 1 10 3a8 8 0 0 0 11 11Z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <div class="row intro">
+      <div>
+        <h1>Spending calendar</h1>
+        <p>Pick a day to see where your money went.</p>
+      </div>
+    </div>
+    <div class="layout">
+      <section class="panel">
+        <div class="row month">
+          <div>
+            <p id="label">Spent this month</p>
+            <strong id="amount"></strong>
+          </div>
+          <div class="controls">
+            <h2 id="month"></h2>
+            <button id="prev" class="round" aria-label="Previous month">
+              <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg></button
+            ><button id="next" class="round" aria-label="Next month">
+              <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg></button
+            ><button id="today">Today</button>
+          </div>
+        </div>
+        <div id="week" aria-hidden="true"></div>
+        <div id="grid" role="group" aria-labelledby="month"></div>
+        <div class="key">
+          <i class="l0"></i><span>₹0</span><i class="l1"></i><span>₹1–499</span
+          ><i class="l2"></i><span>₹500–999</span><i class="l3"></i
+          ><span>₹1k–4,999</span><i class="l4"></i>₹5k+
+        </div>
+      </section>
+      <div class="aside">
+        <section id="details" class="panel" aria-live="polite"></section>
+        <section class="panel streak">
+          <div class="brandline">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 22C1 20 5 9 10 6l-1 6c4-2 6-7 5-10 8 7 10 17-2 20Z"
+              />
+            </svg>
+            <strong> No-spend streak</strong>
+          </div>
+          <h2 id="run"></h2>
+          <p id="explain"></p>
+          <div
+            class="dots"
+            id="dots"
+            aria-label="Days around the longest streak"
+          ></div>
+        </section>
+      </div>
+    </div>
+    <footer>
+      Design preview · Sample data only · Today is 27 December 2026. Shaded
+      circles mark the longest no-spend streak.
+    </footer>
+  </main>
+  <script>
+    const el = (id) => document.getElementById(id);
+    const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    el("week").innerHTML = weekdays
+      .map((d) => "<span>" + d + "</span>")
+      .join("");
+    const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+    const names = ["October", "November", "December"];
+    const starts = [3, 6, 1],
+      lengths = [31, 30, 31];
+    const food = ["Masala dosa", "Food & Dining", 185],
+      train = ["Metro recharge", "Transport", 300],
+      milk = ["Milk & bread", "Groceries", 95],
+      market = ["Fresh vegetables", "Groceries", 420],
+      bill = ["Electricity bill", "Utilities", 1480],
+      rent = ["Monthly rent", "Housing", 14500],
+      dinner = ["Dinner with friends", "Food & Dining", 965],
+      fuel = ["Petrol", "Transport", 1200],
+      books = ["Bookshop", "Shopping", 640];
+    const personal = {
+      1: [rent],
+      2: [food],
+      3: [train, milk],
+      5: [market],
+      6: [books],
+      7: [food, train],
+      9: [bill],
+      10: [milk],
+      11: [food],
+      13: [fuel],
+      14: [market],
+      15: [train],
+      17: [food],
+      18: [dinner],
+      19: [books, milk],
+      21: [food],
+      22: [train],
+      23: [market],
+      24: [dinner, market, train],
+    };
+    const household = {
+      1: [rent],
+      3: [market],
+      6: [milk, market],
+      10: [bill],
+      14: [dinner],
+      18: [fuel],
+      20: [market],
+      24: [milk, market],
+      26: [books],
+    };
+    const business = {
+      2: [["Studio rent", "Rent", 9500]],
+      7: [["Printer ink", "Supplies", 820]],
+      12: [["Broadband", "Utilities", 999]],
+      22: [["Team lunch", "Food & Dining", 2250]],
+      24: [["Courier", "Shipping", 165]],
+    };
+    const icons = {
+      "Food & Dining": "M4 3v6q3 4 6 0V3M7 3v18M18 21V3q-5 6-3 11h3",
+      Groceries: "M2 4h3l3 12h10l3-9H6M10 20h.1M17 20h.1",
+      Transport:
+        "M5 15V6q0-3 7-3t7 3v9q0 3-3 3H8q-3 0-3-3ZM5 11h14M9 18l-3 3M15 18l3 3M9 14h.1M15 14h.1",
+    };
+    let m = 2,
+      day = 24;
+    const ledger = () =>
+      [personal, household, business][el("profile").selectedIndex];
+    function entries(d) {
+      return ledger()[m === 2 ? d : 1 + ((d + 3 * m + 6) % 24)] || [];
+    }
+    const sum = (d) => entries(d).reduce((s, a) => s + a[2], 0);
+    function draw() {
+      const last = m === 2 ? 27 : lengths[m],
+        label = names[m] + " 2026";
+      el("month").textContent = label;
+      el("prev").disabled = m === 0;
+      el("next").disabled = m === 2;
+      el("label").textContent =
+        m === 2 ? "Spent this month" : "Spent in " + names[m];
+      let total = 0,
+        grid = "",
+        current = 0,
+        best = 0,
+        end = 0;
+      for (let d = 1; d <= lengths[m]; d++) {
+        const n = sum(d),
+          future = d > last,
+          level = n >= 5000 ? 4 : n >= 1000 ? 3 : n >= 500 ? 2 : n ? 1 : 0;
+        if (!future) {
+          total += n;
+          current = n ? 0 : current + 1;
+          if (current > best) {
+            best = current;
+            end = d;
+          }
+        }
+        grid +=
+          '<button class="day ' +
+          (future ? "future" : "l" + level) +
+          '" ' +
+          (d === 1 ? 'style="grid-column:' + (starts[m] + 1) + '"' : "") +
+          ' data-day="' +
+          d +
+          '" aria-pressed="' +
+          (day === d) +
+          '" ' +
+          (d === 27 && m === 2 ? 'aria-current="date"' : "") +
+          ' aria-label="' +
+          d +
+          " " +
+          label +
+          ", " +
+          (future ? "future date" : rupees(n)) +
+          '" ' +
+          (future ? "disabled" : "") +
+          ">" +
+          d +
+          "<b>" +
+          (future
+            ? ""
+            : n >= 10000
+              ? '<span class="compact">₹' +
+                n / 1000 +
+                'k</span><span class="full">' +
+                rupees(n) +
+                "</span>"
+              : rupees(n)) +
+          "</b></button>";
+      }
+      el("grid").innerHTML = grid;
+      el("amount").textContent = rupees(total);
+      const rows = entries(day);
+      el("details").innerHTML =
+        "<h2>" +
+        weekdays[(starts[m] + day - 1) % 7] +
+        ", " +
+        day +
+        " " +
+        names[m] +
+        '</h2><div id="total">' +
+        rupees(sum(day)) +
+        "</div><p>" +
+        (rows.length
+          ? rows.length + (rows.length === 1 ? " expense" : " expenses")
+          : "No expenses recorded for this day.") +
+        '</p><div id="items">' +
+        rows
+          .map(
+            ([name, category, value]) =>
+              '<div class="purchase"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+              (icons[category] || "M4 4h16v16l-4-2-4 2-4-2-4 2ZM8 9h8M8 13h5") +
+              '"/></svg><div><h3>' +
+              name +
+              "</h3><small>" +
+              category +
+              "</small></div><strong>" +
+              rupees(value) +
+              "</strong></div>",
+          )
+          .join("") +
+        "</div>";
+      el("run").textContent =
+        best + (best === 1 ? " day" : " days") + " in a row";
+      el("explain").textContent =
+        "Longest stretch in " +
+        names[m] +
+        " with no expenses recorded, " +
+        (end - best + 1) +
+        (best > 1 ? "–" + end : "") +
+        " " +
+        names[m].slice(0, 3) +
+        ".";
+      el("dots").innerHTML = Array.from(
+        { length: Math.max(7, best) },
+        (_, i) =>
+          best > 7
+            ? end - best + 1 + i
+            : Math.min(last, Math.max(7, end + 1)) - 6 + i,
+      )
+        .map(
+          (d) =>
+            '<span aria-label="' +
+            d +
+            " " +
+            label +
+            ", " +
+            rupees(sum(d)) +
+            '" class="' +
+            (d > end - best && d <= end ? "quiet" : "") +
+            '">' +
+            d +
+            "</span>",
+        )
+        .join("");
+    }
+    el("grid").onclick = (e) => {
+      const btn = e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      day = Number(btn.dataset.day);
+      draw();
+      el("grid")
+        .querySelector("[aria-pressed=true]")
+        .focus({ preventScroll: true });
+    };
+    el("prev").onclick = () => {
+      m--;
+      day = 1;
+      draw();
+    };
+    el("next").onclick = () => {
+      m++;
+      day = 1;
+      draw();
+    };
+    el("today").onclick = () => {
+      m = 2;
+      day = 27;
+      draw();
+    };
+    el("profile").onchange = () => {
+      day = 24;
+      draw();
+    };
+    el("theme").onclick = () =>
+      el("theme").setAttribute(
+        "aria-pressed",
+        document.documentElement.classList.toggle("dark"),
+      );
+    draw();
+  </script>
+</html>
