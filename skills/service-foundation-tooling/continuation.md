@@ -1,5 +1,7 @@
 # FinBuddy foundation continuation
 
+The Android browser choice in #288 is packaged by scripts/build_public_docs.py alongside entry.js. Keep the script out of Pages and the Android installation guide. Coordinate the native launch filter with the Android repository. The shared Android source pin is unchanged.
+
 Release control resolves the [pinned Android API source](../../api/android-source.lock.json) before computing or verifying the API digest. The public site build checks the same revision's page, policy and media before packaging. Use staged acceptance whenever the pin changes.
 
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issue #271 adds a PR skill check. The initial release-foundation job lacked the merge base. Both callers of scripts/check.sh now fetch history. Verify that a continuation-only site patch fails and that a complete multi-service patch passes. Review the actual instructions manually before merge.

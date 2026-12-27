@@ -67,6 +67,10 @@ class PublicDocsTests(unittest.TestCase):
                 home = (output / 'index.html').read_text(encoding='utf-8')
                 self.assertIn('href="' + ('' if hosting else APP_ORIGIN + '/') + 'signin"', home)
                 self.assertEqual('/entry.js' in home, hosting)
+                self.assertEqual('/android-choice.js' in home, hosting)
+                for asset in ('android-choice.js', 'android-choice.css'):
+                    self.assertEqual((output / asset).is_file(), hosting)
+                self.assertNotIn('android-choice.js', (output / 'android/index.html').read_text(encoding='utf-8'))
                 self.assertNotIn('id="root"', home)
                 self.assertIn('href="android/"', home)
                 android = (output / 'android/index.html').read_text(encoding='utf-8')
