@@ -59,7 +59,7 @@ export function SpendingCalendar({ expenses, initialMonth, renderExpense }: Cale
   const { days, longest, end } = calendarDays(period, expenses, today);
   const selected =
     days.find((d) => d.date === picked && !d.future) ??
-    days.filter((d) => d.rows.length && d.date <= today).at(-1) ??
+    days.slice().reverse().find((d) => d.rows.length && d.date <= today) ??
     days.find((d) => d.date === today) ??
     days[0];
   const title = first.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });

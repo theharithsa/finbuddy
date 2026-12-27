@@ -5,7 +5,7 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
-The [calendar design](../../design/spending-calendar.html) is a standalone review file outside Hosting. Expenses → Calendar uses SpendingCalendar.tsx with all current profile expenses, independent of List filters. Keep ExpenseCard callbacks shared so viewers retain read-only access. Keep the selection ring distinct from pointer hover after scrolling. Verify weekday alignment, Previous month, Today, keyboard selection and the return to the filtered list. Sum in paise, count linked payments once, and clear selection on profile switches. Do not publish sample data as a live fallback.
+The [calendar design](../../design/spending-calendar.html) is a standalone review file outside Hosting. Expenses → Calendar uses SpendingCalendar.tsx with all current profile expenses, independent of List filters. Keep ExpenseCard callbacks shared so viewers retain read-only access. Keep the selection ring distinct from pointer hover after scrolling. Verify both npm run typecheck and npm run typecheck:release because their library targets differ. Verify weekday alignment, Previous month, Today, keyboard selection and the return to the filtered list. Sum in paise, count linked payments once, and clear selection on profile switches. Do not publish sample data as a live fallback.
 
 After root dependency updates run npm ci, npm audit --audit-level=low, lint, typecheck and the browser suite. Check Radix Switch with keyboard and pointer input. Run the DOM tests against the locked jsdom on Node 24.
 
