@@ -65,6 +65,21 @@
           "note": "Use the date you received the money. Use the month selector if you want to check a previous month after saving."
         },
         {
+          "id": "spending-calendar",
+          "title": "See what you spent each day",
+          "paragraphs": [
+            "Which day made this month expensive? Calendar groups purchases by expense date in the profile you have open. Try it with the sample household or sign in to check your own numbers."
+          ],
+          "steps": [
+            "Open Expenses and choose Calendar. Check the month and total at the top. Use Previous month to go back and Today to return.",
+            "Use the Less to More key to spot busy days. Select a date to see the exact amount and the purchases behind it. On a phone, look below the grid. A short amount in a small cell is rounded.",
+            "For example, ₹450 for groceries and ₹80 for an auto ride on the same day should show ₹530 and two expenses. If something is missing, check the profile and the date saved on the expense.",
+            "Check Longest no-spend streak for the longest run of days with no recorded expenses that month. It appears in months with spending. Future days are blank and do not count.",
+            "Choose List to return to your search and filters. Calendar always includes the full month, so a filtered list may show a smaller total."
+          ],
+          "note": "₹0 means there are no expenses recorded for that day. It cannot tell you whether someone forgot to log a purchase."
+        },
+        {
           "id": "create-and-share-a-profile",
           "title": "Keep household and business expenses separate",
           "paragraphs": [
@@ -72,7 +87,7 @@
           ],
           "steps": [
             "On desktop or mobile, select your photo at the top, then Add profile. Enter a name such as Family or Studio, pick Household or Business, choose a colour and select Create profile. The new profile opens with an empty ledger.",
-            "On Home, use the month arrows for an earlier check-in. Open Expenses to review the ledger. More → Overview shows spending for the selected profile. Choose More → Categories, People or Recurring to organise the same expense form you use in Personal.",
+            "On Home, use the month arrows for an earlier check-in. More → Overview shows spending for the selected profile. Choose More → Categories, People or Recurring to organise the same expense form you use in Personal.",
             "Choose Add expense and save a purchase. Open Expenses to see who added it. Select your photo and switch back to Personal to return to your own records.",
             "To share, switch to the profile you own and choose your photo → Manage profile. Enter the person’s email, select their tools, choose Can view or Can edit and select Create invitation.",
             "The recipient can use the private link you send them or open their photo → Invitations & archive. They sign in with the matching verified email and select Accept invitation within seven days.",
@@ -1039,6 +1054,15 @@
         }
       ],
       "releases": [
+        {
+          "version": "3.9.0",
+          "status": "Spending Calendar · December 2026",
+          "title": "Find the purchases behind a busy day",
+          "summary": "Switch from List to Calendar in Expenses. Compare daily totals, select a date to see each purchase and review the longest stretch without recorded expenses in that month.",
+          "links": [
+            ["Explore a month of spending", "product.html#spending-calendar"]
+          ]
+        },
         {
           "version": "3.8.0",
           "status": "Profile workspaces · December 2026",

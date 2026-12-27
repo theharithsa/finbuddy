@@ -1,6 +1,12 @@
 # FinBuddy web continuation
 
+[Calendar #280](https://github.com/theharithsa/finbuddy/issues/280) now uses the shared Ledger. The demo passed alignment and navigation checks at 320, 390 and 1366 px and visual inspection at 960 px. Checked both appearance modes and exact four-digit phone totals. The full web build requires an ES2020-compatible latest-day lookup. The [PR #282 staging run](https://github.com/theharithsa/finbuddy/actions/runs/52060911510) passed 49 hosted cases at a7f0d06. For the v3.9.0 guide and version changes, require a fresh receipt and record the final revisions and cleanup on #280. No Firestore or API changes.
+
+[#281](https://github.com/theharithsa/finbuddy/issues/281) combines #227 and #228 with a jsdom update. The candidate locks ESLint 10.16.0, Radix Switch 1.4.4, jsdom 27.4.0 and parse5 8.1.1. The isolated npm audit reported zero findings. Check PR #272 for browser results before release.
+
 The homepage links to the Android beta at `/android/`. The [Android source pin](../../api/android-source.lock.json) supplies the beta page, media and Android privacy section. Compare both Hosting builds and the Pages output when changing the integration. Verify the Google Group, Play opt-in and store listing in order. [Android beta page issue](https://github.com/theharithsa/FinBuddy-Mobile-Android/issues/8)
+
+Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [Android tour release](https://github.com/theharithsa/finbuddy/issues/264#issuecomment-7747016954) passed four viewport checks. Installation with an enrolled account remains unverified.
 
 [Profile parity (#249)](https://github.com/theharithsa/finbuddy/issues/249). Personal, Household and Business share MoneyHome, Overview, Ledger, the expense editor, deletion dialog and expense libraries. SharedCatalog connects the same library components to profile API callbacks. Keep starter-template amount preferences scoped per user and profile. Check both widths and exercise an Expenses-only viewer.
 

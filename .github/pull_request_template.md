@@ -6,7 +6,7 @@
 
 - [ ] Actual commands/results and current-head CI linked
 - [ ] Relevant schemas, contracts and tests updated
-- [ ] Affected service skills, metadata and continuation updated
+- [ ] Updated each affected SKILL.md and continuation under skills/ and checked catalog ownership. List the files and changed behavior below.
 - [ ] Architecture inventory checked for new/retired services
 
 ## Impact and delivery
