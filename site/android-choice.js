@@ -70,10 +70,16 @@
         help.textContent = 'If the app doesn’t open, update FinBuddy or continue in your browser.';
       });
     }
-    dialog.querySelector('button').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => {
+    // The dialog close event is queued and can be lost during immediate navigation.
+    function continueInBrowser() {
       try { sessionStorage.setItem(key, '1'); } catch { /* Tab storage is optional. */ }
+      dialog.close();
       dialog.remove();
+    }
+    dialog.querySelector('button').addEventListener('click', continueInBrowser);
+    dialog.addEventListener('cancel', event => {
+      event.preventDefault();
+      continueInBrowser();
     });
     document.body.append(dialog);
     dialog.showModal();

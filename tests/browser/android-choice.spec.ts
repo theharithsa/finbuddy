@@ -13,7 +13,11 @@ test.describe('Android browser entry', () => {
         'intent://open/app#Intent;scheme=finbuddy;package=app.myfinbuddy.android;S.browser_fallback_url=' +
           encodeURIComponent(fallback.href) + ';end');
       expect(await choice.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
-      await choice.getByRole('button', { name: 'Continue in browser' }).click();
+      const proceed = choice.getByRole('button', { name: 'Continue in browser' });
+      expect(await proceed.evaluate((button: HTMLButtonElement) => {
+        button.click();
+        return sessionStorage.getItem('finbuddy.continueInBrowser');
+      })).toBe('1');
       await expect(choice).toHaveCount(0);
       expect(new URL(page.url()).pathname).toBe(route);
       await page.goto(route === '/' ? '/signin' : '/');
