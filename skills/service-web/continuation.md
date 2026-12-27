@@ -1,6 +1,6 @@
 # FinBuddy web continuation
 
-[Calendar #280](https://github.com/theharithsa/finbuddy/issues/280) now uses the shared Ledger. The demo passed alignment and navigation checks at 320, 390 and 1366 px and visual inspection at 960 px. PR #282 targets preprod only. Check the hosted demo and shared profiles before promotion. No Firestore or API changes.
+[Calendar #280](https://github.com/theharithsa/finbuddy/issues/280) now uses the shared Ledger. The demo passed alignment and navigation checks at 320, 390 and 1366 px and visual inspection at 960 px. Checked both appearance modes and exact four-digit phone totals. PR #282 targets preprod only. Check the hosted demo and shared profiles before promotion. No Firestore or API changes.
 
 [#281](https://github.com/theharithsa/finbuddy/issues/281) combines #227 and #228 with a jsdom update. The candidate locks ESLint 10.16.0, Radix Switch 1.4.4, jsdom 27.4.0 and parse5 8.1.1. The isolated npm audit reported zero findings. Check PR #272 for browser results before release.
 

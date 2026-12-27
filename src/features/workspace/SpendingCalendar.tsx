@@ -8,7 +8,7 @@ const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const whole = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
 function shortAmount(value: number) {
-  if (value < 1000) return '₹' + Number(value.toFixed(2));
+  if (value < 1000 || (Number.isInteger(value) && value < 10000)) return '₹' + Number(value.toFixed(2));
   if (value >= 1e9) return '₹99Cr+';
   const [scale, suffix] = value >= 1e7 ? [1e7, 'Cr'] : value >= 1e5 ? [1e5, 'L'] : [1000, 'k'];
   return '₹' + Number((value / scale).toFixed(1)) + suffix;

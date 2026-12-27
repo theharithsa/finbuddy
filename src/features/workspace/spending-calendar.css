@@ -158,7 +158,13 @@
   outline-offset: 2px;
   z-index: 1;
 }
-.spend-calendar button:enabled:hover,
+@media (hover: hover) and (pointer: fine) {
+  .spend-grid button:enabled:hover > span {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+.spend-nav button:enabled:hover,
 .spend-switch button:hover {
   box-shadow: inset 0 0 0 2px currentColor;
 }
