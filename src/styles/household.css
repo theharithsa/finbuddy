@@ -7,7 +7,7 @@
 .money-hero {
   position: relative; isolation: isolate; overflow: hidden;
   display: grid; grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); align-items: center;
-  gap: clamp(16px, 4vw, 62px); padding: clamp(20px, 4.3vw, 50px);
+  gap: clamp(16px, 3vw, 44px); padding: clamp(18px, 3vw, 36px);
   border-radius: var(--m3-shape-xl); background: var(--m3-feature-deep);
   color: var(--m3-feature-ink);
 }

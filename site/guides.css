@@ -4,7 +4,7 @@
   grid-template-columns: minmax(10rem, 14rem) minmax(0, 50rem);
   gap: clamp(1.5rem, 5vw, 5rem);
   align-items: start;
-  padding-block: clamp(1.75rem, 4.5vw, 4.5rem);
+  padding-block: clamp(1.5rem, 3vw, 3rem);
 }
 
 .guide-sidebar { display: block; position: sticky; top: 1.25rem; }
@@ -22,7 +22,7 @@
 .guide h2 { margin-bottom: .65rem; font-size: clamp(1.5rem, 3.5vw, 2.35rem); line-height: 1.1; }
 .guide h3 { max-width: none; font-size: 1.04rem; letter-spacing: 0; line-height: 1.35; }
 .guide .lead { max-width: 58ch; }
-.guide section { margin-top: 2rem; padding-block: 1.45rem .25rem; border-top: 1px solid var(--border); line-height: 1.6; }
+.guide section { margin-top: 1.5rem; padding-block: 1.25rem .25rem; border-top: 1px solid var(--border); line-height: 1.6; }
 .guide section[id], .release[id], .anchor-alias { scroll-margin-block-start: 1.25rem; }
 .anchor-alias { display: block; height: 0; }
 .guide section > * + :not(h2, .anchor-alias) { margin-top: .8rem; }

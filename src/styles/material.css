@@ -91,8 +91,8 @@ button, input, select, textarea, [role="button"], [role="tab"] { -webkit-tap-hig
 :where([data-slot="button"], .m3-chip, .m3-destination, .m3-expense-row-main) {
   transition: background-color var(--m3-motion-fast) var(--m3-motion-ease), box-shadow var(--m3-motion-fast) var(--m3-motion-ease), color var(--m3-motion-fast) var(--m3-motion-ease);
 }
-[data-slot="button"] { border-radius: var(--m3-shape-full); min-height: 40px; box-shadow: none; }
-[data-slot="button"][data-size="icon"] { min-height: 44px; min-width: 44px; }
+[data-slot="button"] { border-radius: var(--m3-shape-medium); min-height: 44px; box-shadow: none; }
+[data-slot="button"][data-size="icon"] { border-radius: 50%; min-height: 44px; min-width: 44px; }
 [data-slot="button"][data-variant="outline"] { background: transparent; color: var(--m3-primary); border-color: var(--m3-outline); }
 [data-slot="button"][data-variant="ghost"] { color: var(--m3-primary); }
 [data-slot="button"][data-variant="destructive"] { background: var(--m3-error); color: var(--m3-on-error); }

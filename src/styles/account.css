@@ -28,7 +28,8 @@
 .m3-login-divider { display: flex; align-items: center; gap: 12px; font: var(--m3-body-medium); color: var(--m3-on-surface-variant); margin: 16px 0; }
 .m3-login-divider::before, .m3-login-divider::after { content: ""; flex: 1; border-top: 1px solid var(--m3-outline-variant); }
 .m3-login-links, .m3-login-legal { display: flex; flex-wrap: wrap; gap: 4px 12px; font: var(--m3-body-medium); margin-top: 14px; color: var(--m3-primary); }
-.m3-login-links button { min-height: 36px; text-align: left; }
+.m3-login-links { margin-top: 6px; row-gap: 0; }
+.m3-login-links button { min-height: 44px; text-align: left; }
 .m3-login-links button:hover { text-decoration: underline; }
 .m3-login-legal { align-items: center; justify-content: space-between; row-gap: 12px; width: 100%; max-width: 1320px; margin-inline: auto; border-top: 1px solid var(--m3-outline-variant); padding-top: 14px; color: var(--m3-on-surface-variant); }
 .m3-login-legal-links { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; }

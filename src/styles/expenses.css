@@ -44,7 +44,7 @@ button.m3-expense-row-main:hover { background: var(--m3-surface-high); }
 .m3-amount-field input:focus-visible { outline: none; }
 .m3-chip-set { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .m3-chip {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 4px 10px;
   border: 1px solid var(--m3-outline); border-radius: var(--m3-shape-small); color: var(--m3-on-surface-variant); font-size: .8125rem; font-weight: 500;
 }
 .m3-chip:hover, .m3-chip[aria-pressed="true"] { background: var(--m3-secondary-container); color: var(--m3-on-secondary-container); }

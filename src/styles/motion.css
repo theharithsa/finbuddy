@@ -1,0 +1,76 @@
+/* Keep frequent actions immediate. Only move the surface whose state changed. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [data-slot="button"], [role="tab"], [role="menuitem"], .m3-receipt-picker, summary) {
+    transition-property: background-color, border-color, color, box-shadow, scale;
+    transition-duration: var(--m3-motion-fast);
+    transition-timing-function: var(--m3-motion-ease);
+  }
+
+  :is([data-slot="button"], .m3-destination, .m3-fab, .m3-dialog-close, .m3-brand-link,
+      .m3-icon-option, .spend-switch button, .spend-nav button, .spend-grid button) {
+    transition: scale var(--m3-motion-fast) var(--m3-motion-ease),
+      background-color var(--m3-motion-fast), color var(--m3-motion-fast),
+      border-color var(--m3-motion-fast), box-shadow var(--m3-motion-fast);
+  }
+
+  :is(button, [data-slot="button"]):not(:disabled, [aria-disabled="true"]):active {
+    scale: .98;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    :is(.m3-fab, [data-slot="button"][data-variant="default"]):enabled:hover:not(:active) {
+      scale: 1.015;
+    }
+  }
+
+  :is(input, textarea, select, [data-slot="select-trigger"]) {
+    transition: border-color var(--m3-motion-fast), box-shadow var(--m3-motion-fast);
+  }
+
+  :is([data-slot="dialog-content"], [data-slot="dialog-overlay"], [data-slot="alert-dialog-content"],
+      [data-slot="alert-dialog-overlay"], [data-slot="popover-content"], [data-slot="select-content"],
+      [data-slot="dropdown-menu-content"], [data-slot="sheet-content"]) {
+    animation-duration: var(--m3-motion-fast);
+    animation-timing-function: var(--m3-motion-ease);
+  }
+
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"], [data-slot="sheet-content"])[data-state="open"] {
+    animation-duration: var(--m3-motion-enter);
+  }
+
+  .m3-drawer[data-state="open"] {
+    animation-name: m3-drawer-in;
+    --drawer-offset: 12px 0;
+  }
+  @media (max-width: 960px) {
+    .m3-drawer[data-state="open"] { --drawer-offset: 0 16px; }
+  }
+
+  :where(.m3-login-story, .m3-login-card > h1, .planner-review, .forecast-preview,
+         .planner-outlook progress, .m3-filter-summary,
+         .spend-calendar, .spend-nav h2, .spend-details h3, .m3-login-status, [data-slot="tabs-content"][data-state="active"],
+         details[open] > :not(summary)) {
+    animation: m3-page-enter var(--m3-motion-enter) var(--m3-motion-ease);
+  }
+
+  :where(.m3-destination[aria-current] .m3-destination-indicator,
+         .spend-grid button[aria-pressed="true"] > b),
+  [data-slot="tabs-trigger"][data-state="active"]::after {
+    animation: m3-select var(--m3-motion-fast) var(--m3-motion-ease);
+  }
+
+  .m3-category-track > * {
+    transform-origin: left;
+    animation: m3-fill var(--m3-motion-enter) var(--m3-motion-ease);
+  }
+}
+
+@keyframes m3-drawer-in {
+  from { opacity: .6; translate: var(--drawer-offset); }
+}
+@keyframes m3-select {
+  from { scale: .9; opacity: .65; }
+}
+@keyframes m3-fill {
+  from { transform: scaleX(0); }
+}
