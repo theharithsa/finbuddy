@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+Use site/landing.css for public motion shared with Android and guides, and src/styles/motion.css for the React workspace. Keep movement inside the no-preference media query. Do not animate amount values or recreate interactive controls to replay an entrance. The Android source remains pinned separately.
+
 For Calendar releases, check that the month total matches the unfiltered ledger, then verify a filtered List survives a round trip. Exercise mutations with a disposable signed-in editor. Demo cards intentionally omit editing and deletion.
 
 The [calendar design](../../design/spending-calendar.html) is a standalone review file outside Hosting. Expenses → Calendar uses SpendingCalendar.tsx with all current profile expenses, independent of List filters. Keep ExpenseCard callbacks shared so viewers retain read-only access. Keep the selection ring distinct from pointer hover after scrolling. Verify both npm run typecheck and npm run typecheck:release because their library targets differ. Verify weekday alignment, Previous month, Today, keyboard selection and the return to the filtered list. Sum in paise, count linked payments once, and clear selection on profile switches. Do not publish sample data as a live fallback.

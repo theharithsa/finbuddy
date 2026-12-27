@@ -14,6 +14,7 @@ import './styles/account.css';
 import './styles/household.css';
 import './styles/appearance.css';
 import './styles/palettes.css';
+import './styles/motion.css';
 
 initializeRum();
 
