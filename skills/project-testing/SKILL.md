@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Run tests/browser/motion.spec.ts alongside spending-calendar.spec.ts. Check keyboard opening and focus return, reduced motion, responsive controls and rupee glyphs with the bundled font loaded. Confirm a phone still shows the demo action beside its label.
+
 Run the [hosted calendar checks](../../docs/testing.md#spending-calendar) for each release target. Record widths, source revision and synthetic cleanup alongside the hosted results.
 
 Run the SpendingCalendar unit tests for leap years, date boundaries, paise and complete ledgers. Run tests/browser/spending-calendar.spec.ts for alignment, date selection and returning to List. Check empty and future days separately.

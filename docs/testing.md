@@ -59,3 +59,11 @@ Run both web TypeScript checks (`npm run typecheck` and `npm run typecheck:relea
 2. Select a date by keyboard and pointer. Compare its full total to the purchases. Check Previous month and Today, blank future dates and the streak range. Return to a filtered List and verify the search persists.
 3. Use a disposable signed-in editor on phone and desktop. Add ₹322.75 on an empty day, edit to ₹325.50 and delete it. Confirm ₹0 after deletion. Check a viewer cannot edit and switching profiles clears selection. Remove fixtures even after a failed assertion.
 4. Follow the README and release links to the spending-calendar section on both documentation hosts. Record the deployed source, test results and cleanup in the release issue.
+
+## Motion and spacing
+
+Run `npm run test:browser -- motion.spec.ts spending-calendar.spec.ts` with the browser test prerequisites above. At 320, 390, 768 and 1366 px, compare the homepage, Android, help, error page, sign-in, demo and FinVision with motion enabled and reduced.
+
+- Check that the first illustration settles without displacing the text. Jump directly to a guide section and confirm the instructions remain readable.
+- Tab to More, press Enter, then Escape. Check that focus returns to More. On a phone the drawer should enter from below. On desktop it should enter from the side.
+- With reduced motion enabled, repeat the journey and confirm no moving surfaces. Check the demo banner, button heights and weekday alignment after fonts load. The rupee sign must render as a single glyph.

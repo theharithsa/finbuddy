@@ -74,7 +74,7 @@ export function SpendingCalendar({ expenses, initialMonth, renderExpense }: Cale
         <div className="spend-month">
           <div className="spend-nav">
             <div aria-live="polite">
-              <h2>{title}</h2>
+              <h2 key={period}>{title}</h2>
               <strong>{formatCurrency(total)}</strong>
             </div>
             <div role="group" aria-label="Calendar navigation">
@@ -148,7 +148,7 @@ export function SpendingCalendar({ expenses, initialMonth, renderExpense }: Cale
         <div className="spend-aside">
           <div className="spend-details">
             <div ref={details} aria-live="polite">
-              <h3>{formatDate(selected.date)}</h3>
+              <h3 key={selected.date}>{formatDate(selected.date)}</h3>
               <strong>{formatCurrency(selected.amount)}</strong>
               <p>
                 {selected.rows.length
