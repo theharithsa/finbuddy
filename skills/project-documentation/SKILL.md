@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Keep the [calendar walkthrough](https://myfinbuddy.app/docs/product.html#spending-calendar) linked from the README and release notes. Verify the anchor on both Hosting and Pages. Distinguish zero recorded expenses from an unrecorded purchase.
+
 Explain that Calendar includes the full profile month, while search and filters remain in List. Verify the user can find a date and check its exact amount before documenting a rounded cell total.
 
 For Android changes compare the mobile release notes, [API contract](../../docs/api.md) and the public privacy guide. Verify the group, Play invitation and installation links in order. Label previews clearly. Keep the synthetic reviewer recordings separate from the product tour and confirm the linked version plays anonymously.

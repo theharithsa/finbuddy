@@ -7,6 +7,8 @@ FinBuddy is an INR-first household finance workspace. In **Add expense**, scan a
 [Roadmap](https://theharithsa.github.io/finbuddy/docs/roadmap.html) · [Release history](https://theharithsa.github.io/finbuddy/docs/releases.html) · [Privacy](https://finbuddy-2025.web.app/docs/privacy-policy.html) · [Terms](https://finbuddy-2025.web.app/docs/terms-and-conditions.html) · [Security](https://finbuddy-2025.web.app/docs/security.html)
 
 
+**Check a day’s spending.** In the [sample household](https://myfinbuddy.app/app?demo=1), choose **Expenses → Calendar**. Pick a date to see its exact total and purchases. Switch back to **List** to resume a filtered search. [Read the calendar guide](https://myfinbuddy.app/docs/product.html#spending-calendar)
+
 **Plan a family goal.** Open **Home → FinVision dashboard**. Set a target month, link existing savings and add a monthly recurring deposit. Check the amount deposited, estimated interest and any gap at your goal date. [Try the sample dashboard](https://finbuddy-2025.web.app/finvision?demo=1) · [Follow the walkthrough](https://theharithsa.github.io/finbuddy/docs/product.html#plan-a-goal)
 
 **Keep two sets of books.** Open your account photo to add a Household or Business profile. Share selected tools with a partner, or keep a separate ledger for work. Each expense shows who added it. [Create and share a profile](https://theharithsa.github.io/finbuddy/docs/product.html#create-and-share-a-profile)
