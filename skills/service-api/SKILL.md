@@ -5,6 +5,8 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 # FinBuddy REST API
 
+A visual Android tour revision updates the shared source lock. Compare all api/ file digests to the preceding lock independently of the full API artifact hash, which includes the lock itself.
+
 Android uses Firebase sessions for POST /android/sms-import/device, /expenses and /history under the same prefix. See [SMS import](../../docs/api.md#android-sms-import). Recheck Expenses edit access and the installation inside the transaction. History accepts up to 20 ordered alerts and compares amounts in paise across the profile, including earlier additions in the batch. Test retries, previously removed expenses and assignment conflicts.
 
 Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [release plan](../../docs/release-plan.md). The Node.js 22 Gen 2 HTTP function is `api/src/index.ts` in the `finbuddy-api` Firebase codebase. Use [its own Firebase configuration](../../firebase.api.json) for deployment and emulator tests. Hosting rewrites `/api/v1/**` to the deployed function.
