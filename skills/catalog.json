@@ -181,7 +181,8 @@
         "scripts/release-control.mts",
         "scripts/deploy-release.mts",
         "scripts/live-acceptance.mts",
-        "scripts/check_skill_updates.py"
+        "scripts/check_skill_updates.py",
+        "scripts/build_public_docs.py"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -214,6 +215,7 @@
         "src/main.tsx",
         "src/App.tsx",
         "site/index.html",
+        "site/landing.css",
         "api/android-source.lock.json",
         "src/features/workspace/Ledger.tsx"
       ],

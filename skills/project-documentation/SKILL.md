@@ -20,3 +20,5 @@ Use the [service inventory](../../docs/services.md) and current source to identi
 - Use approved synthetic screenshots for explanations. Apply the bundled [illustration skill](../ian-xiaohei-illustrations/SKILL.md) when an illustration helps explain a flow, and preserve its notices.
 - Source current deployment and cost claims from their providers. Preserve failed and later passing observations as separate entries in [release evidence](../../qa/evidence.json).
 - Keep the GitHub links canonical, preserve the upstream template and third-party notices, and run the [local link checker](../../scripts/check_links.py) with the foundation checks.
+
+Keep the native Android installation instructions separate from the browser shortcut. Check both public builds and retain the original Android privacy fragment for installed clients.

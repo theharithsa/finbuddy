@@ -315,8 +315,8 @@ def build(root, output, hosting=False, environment='prod'):
         if hosting and environment == 'preprod':
             android_head += '<meta name="robots" content="noindex">'
         write('android/index.html', document(
-            'FinBuddy for Android | Join the Google Play beta',
-            'Join the Android beta to scan bills, plan savings and track household spending together.',
+            'FinBuddy for Android | Get it on Google Play',
+            'Get FinBuddy on Google Play. Scan receipts, explore spending reports and plan savings offline or with a shared profile.',
             '../', '../' if hosting else app,
             (android / 'android.html').read_text(encoding='utf-8'), android_head))
         for slug, data in guides.items():
