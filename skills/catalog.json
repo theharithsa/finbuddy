@@ -197,7 +197,7 @@
         "sh scripts/check.sh"
       ],
       "continuation": "skills/service-foundation-tooling/continuation.md",
-      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
+      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
     },
     {
       "id": "web",
@@ -215,9 +215,9 @@
         "src/main.tsx",
         "src/App.tsx",
         "site/index.html",
-        "site/landing.css",
         "api/android-source.lock.json",
-        "src/features/workspace/Ledger.tsx"
+        "src/features/workspace/Ledger.tsx",
+        "site/landing.css"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -239,7 +239,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
+      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
     },
     {
       "id": "firebase-functions",

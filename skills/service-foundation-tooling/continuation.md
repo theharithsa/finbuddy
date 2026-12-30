@@ -1,8 +1,8 @@
 # FinBuddy foundation continuation
 
-[Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) checks the homepage, install guide and Android landing page on both publication targets. The pinned revision changes only the Android HTML, CSS and privacy title. Verify all other checksums against the preceding lock before promotion.
-
 Release control resolves the [pinned Android API source](../../api/android-source.lock.json) before computing or verifying the API digest. The public site build checks the same revision's page, policy and media before packaging. Use staged acceptance whenever the pin changes.
+
+[Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) checks the homepage, install guide and Android landing page on both publication targets. The pinned revision changes only the Android HTML, CSS and privacy title. Verify all other checksums against the preceding lock before promotion.
 
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issue #271 adds a PR skill check. The initial release-foundation job lacked the merge base. Both callers of scripts/check.sh now fetch history. Verify that a continuation-only site patch fails and that a complete multi-service patch passes. Review the actual instructions manually before merge.
 
