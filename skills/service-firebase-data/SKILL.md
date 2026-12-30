@@ -5,6 +5,8 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
+When updating the shared Android pin for the public website, verify the sync and SMS code digests separately from HTML and CSS. Keep the tour examples local to the page and verify no Firestore or Storage policy changes.
+
 The Admin SDK owns androidSmsProfiles and androidSmsInstallations under each environment namespace. Keep both closed to browser writes. Test phone reassignment, lost membership, competing devices and history import against the [pinned transaction source](../../api/android-source.lock.json). Only parsed fields and fingerprints leave the device. Exclude message bodies and senders from logs.
 
 Read the [continuation](continuation.md) and [test catalog](../../docs/testing.md). `src/lib/firebase.ts` and `src/lib/household-firestore.ts` implement browser data access. The root `firestore.rules`, `firestore.indexes.json`, `storage.rules` and `firebase.json` define the checked-in provider contract.

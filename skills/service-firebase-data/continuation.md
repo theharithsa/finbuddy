@@ -1,5 +1,7 @@
 # Firebase data continuation
 
+[Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes only the HTML and CSS input digests in the Android lock. The sample balance and spending example read no household data. Keep the existing release checks for both policies and account boundaries.
+
 [Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) updates the site files in the Android source pin. The existing SMS source and test hashes match the previous revision. The changes require no record migration, access changes or Firebase rules deployment.
 
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issues #267 and #269 added server-controlled SMS assignment and history import. A one-time import may run without an active assignment if another phone does not hold the profile. Automatic imports require the assigned installation.
