@@ -36,7 +36,7 @@
           "id": "create-account",
           "title": "Sign in or create an account",
           "paragraphs": [
-            "On Android, choose Open Android app to launch an installed version that supports browser links. Choose Continue in browser to stay on the website for this tab. If the app doesn’t open, choose Get the Android beta for installation instructions or continue on the web.",
+            "On Android, choose Open Android app to launch an installed version that supports browser links. Choose Continue in browser to stay on the website for this tab. If the app doesn’t open, choose Get FinBuddy on Google Play to install or update it or continue on the web.",
             "You’ll need a signed-in account to save financial records, upload receipts, or generate an API token."
           ],
           "steps": [

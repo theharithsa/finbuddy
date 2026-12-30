@@ -51,7 +51,7 @@
         <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12h18"/></svg>
         Continue in browser
       </button>
-      <a class="fb-choice-beta" href="/android/">Get the Android beta</a>`;
+      <a class="fb-choice-store" href="https://play.google.com/store/apps/details?id=app.myfinbuddy.android">Get FinBuddy on Google Play</a>`;
     const open = dialog.querySelector('.fb-choice-native');
     const help = dialog.querySelector('p');
     const fallback = new URL(route + '?android=unavailable', location.origin);

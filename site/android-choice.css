@@ -58,9 +58,9 @@ dialog.fb-choice {
 .fb-choice :is(.fb-choice-native, .fb-choice-web) { border: 0; }
 .fb-choice:not(.fb-choice-retry) a.fb-choice-native, .fb-choice-retry button.fb-choice-web { background: var(--choice-accent); color: var(--choice-contrast); }
 .fb-choice:not(.fb-choice-retry) button.fb-choice-web, .fb-choice-retry a.fb-choice-native { background: transparent; border: 1px solid var(--choice-border); margin-top: 12px; }
-.fb-choice a.fb-choice-beta { font-size: .9rem; margin-top: 6px; }
+.fb-choice a.fb-choice-store { font-size: .9rem; margin-top: 6px; }
 .fb-choice :is(a, button) svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; flex: none; }
-.fb-choice a.fb-choice-beta:active { background: var(--choice-soft); }
+.fb-choice a.fb-choice-store:active { background: var(--choice-soft); }
 @media (max-height: 540px) {
   .fb-choice .fb-choice-art { display: none; }
   dialog.fb-choice { padding-block: 16px 4px; max-height: calc(100dvh - 16px); }

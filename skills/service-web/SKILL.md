@@ -30,3 +30,5 @@ Read the [continuation](continuation.md), [design](../../docs/design.md), and [r
 - Keep Preferences as the first Settings view. Developer Options uses the same section navigation for signed-in accounts, with the token form mounted only while that view is open. The demo shows Preferences without token requests.
 - Use the [Firebase data skill](../service-firebase-data/SKILL.md) for identity, stored records and receipts. The Kautilya route currently shows Coming soon. Inspect the live route before changing a historical component.
 - Run the [web checks](../../docs/testing.md) and use the served SHA and asset verifier for Hosting. Review listener or payload growth with [FinOps](../project-finops/SKILL.md) before changing resource usage.
+
+The Android chooser install action links directly to the fixed Play details URL for app.myfinbuddy.android. Test it in normal and retry states with the store response intercepted. Keep the separate installed app and browser actions unchanged.
