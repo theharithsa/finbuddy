@@ -76,11 +76,20 @@ class PublicDocsTests(unittest.TestCase):
                 self.assertIn('id="android-closed-beta"', privacy)
                 for video in ('finbuddy-android-sms-review.mp4', 'finbuddy-android-sms-130-review.mp4'):
                     self.assertTrue((output / 'media' / video).is_file(), video)
-                group = android.index('https://groups.google.com/g/finbuddy-android-closed-beta')
-                invite = android.index('https://play.google.com/apps/testing/app.myfinbuddy.android')
-                install = android.index('https://play.google.com/store/apps/details?id=app.myfinbuddy.android')
-                self.assertLess(group, invite)
-                self.assertLess(invite, install)
+                guide = (output / 'docs/mobile.html').read_text(encoding='utf-8')
+                store = 'href="https://play.google.com/store/apps/details?id=app.myfinbuddy.android"'
+                for page, prefix, count in ((home, '', 1), (guide, '../', 1), (android, '../', 3)):
+                    self.assertEqual(page.count(store), count)
+                    sign_in = prefix + 'signin' if hosting else APP_ORIGIN + '/signin'
+                    self.assertIn(f'href="{sign_in}">Use FinBuddy on the web</a>', page)
+                    self.assertNotIn('Available on Google Play', page)
+                    self.assertNotIn('groups.google.com/g/finbuddy-android-closed-beta', page)
+                    self.assertNotIn('play.google.com/apps/testing/app.myfinbuddy.android', page)
+                    self.assertNotIn('android beta', page.lower())
+                self.assertIn('id="join"', android)
+                self.assertIn('Use on this device', android)
+                self.assertIn('Continue with Google', android)
+                self.assertNotIn('closed beta', privacy.lower())
                 for code in ERRORS:
                     self.assertIn('id="error-' + str(code) + '"',
                                   (output / 'errors' / (str(code) + '.html')).read_text(encoding='utf-8'))

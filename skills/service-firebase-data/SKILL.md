@@ -19,3 +19,5 @@ Read the [continuation](continuation.md) and [test catalog](../../docs/testing.m
 - Check index and listener effects, reconnect reads and receipt byte/operation costs with [FinOps](../project-finops/SKILL.md).
 
 - Follow the [shared-project migration contract](../../docs/firebase-consolidation.md). Preserve FinVision's existing policy and data. Client rules do not restrict Admin SDK IAM; verify explicit server namespaces, token stores and receipt prefixes. Never copy production households into pre-production.
+
+When a landing page update changes the shared Android source pin, confirm the SMS route and test hashes are unchanged. Publishing an install link requires no changes to Auth, device assignments, Firestore or Storage rules.

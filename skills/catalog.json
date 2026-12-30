@@ -181,7 +181,8 @@
         "scripts/release-control.mts",
         "scripts/deploy-release.mts",
         "scripts/live-acceptance.mts",
-        "scripts/check_skill_updates.py"
+        "scripts/check_skill_updates.py",
+        "scripts/build_public_docs.py"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -196,7 +197,7 @@
         "sh scripts/check.sh"
       ],
       "continuation": "skills/service-foundation-tooling/continuation.md",
-      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
+      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
     },
     {
       "id": "web",
@@ -215,7 +216,8 @@
         "src/App.tsx",
         "site/index.html",
         "api/android-source.lock.json",
-        "src/features/workspace/Ledger.tsx"
+        "src/features/workspace/Ledger.tsx",
+        "site/landing.css"
       ],
       "owner": "theharithsa",
       "status": "active",
@@ -237,7 +239,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "9019f55092b7638b433c93f3ab213788f3266e44"
+      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
     },
     {
       "id": "firebase-functions",
@@ -261,7 +263,7 @@
         "npm --prefix functions run build"
       ],
       "continuation": "skills/service-firebase-functions/continuation.md",
-      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
+      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
     },
     {
       "id": "firebase-data",
@@ -291,7 +293,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-firebase-data/continuation.md",
-      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
+      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
     },
     {
       "id": "api",
@@ -322,7 +324,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --config firebase.api.json --only auth,firestore,functions,storage --project demo-finbuddy \"npm --prefix api run test:emulator\""
       ],
       "continuation": "skills/service-api/continuation.md",
-      "lastReviewedRevision": "cb8d68b7030fb2686c244e7bef807f02846ccf8f"
+      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
     }
   ]
 }

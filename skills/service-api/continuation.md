@@ -1,5 +1,7 @@
 # API continuation
 
+[Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) moves the shared Android source pin for public pages. The follow-up web sign-in links change only Android HTML and CSS from the initial candidate. The API source and test digests remain unchanged. No SMS contract, permissions or data changes are required.
+
 The [Android repository](https://github.com/theharithsa/FinBuddy-Mobile-Android/tree/main/integration) owns the SMS import source. This API compiles the [pinned Android files](../../api/android-source.lock.json) and serves the existing routes. [Android issue #3](https://github.com/theharithsa/FinBuddy-Mobile-Android/issues/3) covers the one-phone assignment and parsed-expense import. Preserve the server-only assignment documents, Expenses permission check and stable expense identifiers.
 
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). The [backend workflow](https://github.com/theharithsa/finbuddy/actions/runs/49970136944) passed. Check all three routes against the Android client before changing response fields. Google Play approval is separate.
