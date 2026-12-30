@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) consumes [Android PR #26](https://github.com/theharithsa/FinBuddy-Mobile-Android/pull/26). Confirm the full production and Pages tour, including the day/night preview and the ₹800 example. Both websites must use the reviewed Android HTML and CSS.
+
 [Motion and spacing #285](https://github.com/theharithsa/finbuddy/issues/285) covers the public site and workspace. Check 320, 390, 768 and 1366 px in both motion modes. Recheck the More drawer, demo banner, Calendar and sign-in actions after changes to shared controls. The [v3.9.0 production verification](https://github.com/theharithsa/finbuddy/issues/280#issuecomment-8123538618) predates this UI change.
 
 [Calendar #280](https://github.com/theharithsa/finbuddy/issues/280) now uses the shared Ledger. The demo passed alignment and navigation checks at 320, 390 and 1366 px and visual inspection at 960 px. Checked both appearance modes and exact four-digit phone totals. The full web build requires an ES2020-compatible latest-day lookup. The [PR #282 staging run](https://github.com/theharithsa/finbuddy/actions/runs/52060911510) passed 49 hosted cases at a7f0d06. For the v3.9.0 guide and version changes, require a fresh receipt and record the final revisions and cleanup on #280. No Firestore or API changes.

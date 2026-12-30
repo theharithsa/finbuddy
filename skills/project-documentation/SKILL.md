@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Validate Android tour content against the native app. Check the SMS history skip rule, receipt limits, privacy link, offline upgrade warning and example arithmetic. Preserve the #join and #features anchors.
+
 For guide styling changes, check deep links, mobile Browse guides, keyboard navigation and reduced motion. Keep instructional text visible without scroll animation support.
 
 Keep the [calendar walkthrough](https://myfinbuddy.app/docs/product.html#spending-calendar) linked from the README and release notes. Verify the anchor on both Hosting and Pages. Distinguish zero recorded expenses from an unrecorded purchase.

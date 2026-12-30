@@ -239,7 +239,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-web/continuation.md",
-      "lastReviewedRevision": "0efebd7dfe219e9b63616b76ad56231d529ca30e"
+      "lastReviewedRevision": "db2973815322c2a11e7275c9932cd6b05f7f74d6"
     },
     {
       "id": "firebase-functions",
@@ -293,7 +293,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --only auth,firestore,storage --project demo-finbuddy \"npm run test:browser\""
       ],
       "continuation": "skills/service-firebase-data/continuation.md",
-      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
+      "lastReviewedRevision": "db2973815322c2a11e7275c9932cd6b05f7f74d6"
     },
     {
       "id": "api",
@@ -324,7 +324,7 @@
         "npx --yes firebase-tools@15.37.0 emulators:exec --config firebase.api.json --only auth,firestore,functions,storage --project demo-finbuddy \"npm --prefix api run test:emulator\""
       ],
       "continuation": "skills/service-api/continuation.md",
-      "lastReviewedRevision": "1d2326f4b951868494d8f8588dab1d7938770d0a"
+      "lastReviewedRevision": "db2973815322c2a11e7275c9932cd6b05f7f74d6"
     }
   ]
 }
