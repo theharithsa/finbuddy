@@ -1928,12 +1928,14 @@
           "id": "home-screen",
           "title": "Add FinBuddy to the home screen",
           "paragraphs": [
-            "Install FinBuddy from Google Play on Android 8.0 or later. Choose Use on this device for a private offline ledger or Continue with Google for your signed-in profiles. If you already have the app, update it in place. Uninstalling it deletes your private records.",
+            "On Android 8.0 or later, open FinBuddy in Google Play. If the app isn’t listed for your device, use FinBuddy on the web.",
+            "After installation, choose Use on this device for a private offline ledger or Continue with Google for your signed-in profiles. If you already have the app, update it in place. Uninstalling it deletes your private records.",
             "To use a web shortcut instead, open the Android browser menu and choose Install app or Add to Home screen. On iPhone, open the site in Safari and use Share → Add to Home Screen. Menu labels vary by browser and version.",
             "The web shortcut opens the workspace. A connection is needed for sign-in, saving and syncing records. After an interruption, reopen the ledger to check whether a save arrived before trying again."
           ],
           "links": [
             ["Get FinBuddy on Google Play", "https://play.google.com/store/apps/details?id=app.myfinbuddy.android"],
+            ["Use FinBuddy on the web", "https://finbuddy-2025.web.app/signin"],
             ["Explore FinBuddy for Android", "../android/"]
           ]
         }

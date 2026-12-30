@@ -78,8 +78,11 @@ class PublicDocsTests(unittest.TestCase):
                     self.assertTrue((output / 'media' / video).is_file(), video)
                 guide = (output / 'docs/mobile.html').read_text(encoding='utf-8')
                 store = 'href="https://play.google.com/store/apps/details?id=app.myfinbuddy.android"'
-                for page in (home, guide, android):
-                    self.assertIn(store, page)
+                for page, prefix, count in ((home, '', 1), (guide, '../', 1), (android, '../', 3)):
+                    self.assertEqual(page.count(store), count)
+                    sign_in = prefix + 'signin' if hosting else APP_ORIGIN + '/signin'
+                    self.assertIn(f'href="{sign_in}">Use FinBuddy on the web</a>', page)
+                    self.assertNotIn('Available on Google Play', page)
                     self.assertNotIn('groups.google.com/g/finbuddy-android-closed-beta', page)
                     self.assertNotIn('play.google.com/apps/testing/app.myfinbuddy.android', page)
                     self.assertNotIn('android beta', page.lower())

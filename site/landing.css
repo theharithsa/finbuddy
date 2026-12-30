@@ -62,6 +62,7 @@ h1 em { color: var(--accent); font-weight: inherit; }
 .hero-copy .actions { margin-top: 28px; }
 .android-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin-top: 8px; }
 .android-actions .text-link { font-size: .92rem; }
+.android-help { margin: 0 0 12px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
 .android-link { display: flex; align-items: center; gap: 6px; width: fit-content; margin: 0 0 0 -10px; color: var(--accent); font-size: .92rem; font-weight: 650; }
 .android-link img { width: min(39vw, 152px); }
 .android-link:hover { text-decoration: underline; text-underline-offset: 4px; }

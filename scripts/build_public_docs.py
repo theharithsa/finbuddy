@@ -314,11 +314,14 @@ def build(root, output, hosting=False, environment='prod'):
                         '<meta property="og:image" content="https://myfinbuddy.app/media/android-home.png">')
         if hosting and environment == 'preprod':
             android_head += '<meta name="robots" content="noindex">'
+        android_page = (android / 'android.html').read_text(encoding='utf-8')
+        if not hosting:
+            android_page = android_page.replace('href="../signin"', f'href="{app}signin"')
         write('android/index.html', document(
             'FinBuddy for Android | Get it on Google Play',
             'Get FinBuddy on Google Play. Scan receipts, explore spending reports and plan savings offline or with a shared profile.',
             '../', '../' if hosting else app,
-            (android / 'android.html').read_text(encoding='utf-8'), android_head))
+            android_page, android_head))
         for slug, data in guides.items():
             validate_guide(slug, data)
             write('docs/' + slug + '.html', render(slug, {**data, 'project': config['project']}, hosting))

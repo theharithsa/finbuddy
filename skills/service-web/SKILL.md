@@ -15,7 +15,7 @@ For a shared lint dependency advisory check the root and historical Functions lo
 
 The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the Android landing page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.
 
-Check that the Google Play badge and install guide open the public details page for app.myfinbuddy.android directly. Keep the Android feature link, /android redirect, #join fragment, Android privacy anchor and both reviewer videos working. Confirm the Production track and listing before shipping public links.
+Check that the Google Play badge and install guide open the public details page for app.myfinbuddy.android directly. Keep the Android feature link, /android redirect, #join fragment, Android privacy anchor and both reviewer videos working. Check Play without a tester session before claiming availability. When the listing is unavailable, keep web sign-in beside the Play link. Verify same-origin sign-in on both Hosting targets and the configured app origin from Pages.
 
 Read the [continuation](continuation.md), [design](../../docs/design.md), and [release plan](../../docs/release-plan.md). The web service uses React, Vite and TypeScript with `src/main.tsx` and `src/App.tsx` as entrypoints.
 
