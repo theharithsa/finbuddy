@@ -2,6 +2,8 @@
 
 Release control resolves the [pinned Android API source](../../api/android-source.lock.json) before computing or verifying the API digest. The public site build checks the same revision's page, policy and media before packaging. Use staged acceptance whenever the pin changes.
 
+[Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) checks the homepage, install guide and Android landing page on both publication targets. The pinned revision changes only the Android HTML, CSS and privacy title. The public site tests cover fallback sign-in links in all three page bodies. Verify all other checksums against the preceding lock before promotion.
+
 Reviewed cb8d68b for [#271](https://github.com/theharithsa/finbuddy/issues/271). Issue #271 adds a PR skill check. The initial release-foundation job lacked the merge base. Both callers of scripts/check.sh now fetch history. Verify that a continuation-only site patch fails and that a complete multi-service patch passes. Review the actual instructions manually before merge.
 
 Current architecture correction, [#184](https://github.com/theharithsa/finbuddy/issues/184), supersedes the two-project plan below. Both branches deploy to `finbuddy-2025`, Hosting targets `prod` and `preprod`, with `prod/data` and `preprod/data` roots and environment-bound backend/token/receipt paths. FinVision is explicitly preserved. Follow [consolidation](../../docs/firebase-consolidation.md) and current issue evidence; historical deployments below are not acceptance of this migration. The owner authorised the configured India CS MCP credential for the production ingest secret; do not treat a new credential as a prerequisite.

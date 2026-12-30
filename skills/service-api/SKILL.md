@@ -25,3 +25,5 @@ Read the [continuation](continuation.md), [API guide](../../docs/api.md), and [r
 Use the shared planning forecast for goal and schedule estimates in the summary. Preserve the recorded progress fields, ownership checks and the standalone projection inputs.
 
 The planning endpoints also accept an owner Firebase session. Personal tokens must explicitly include planning access before reading or writing goals and SIPs. [FinVision pilot](../../docs/finvision.md).
+
+The Android source pin also selects public assets. On site-only updates, compare every API and test checksum with the previous pin and verify both source groups before release. The browser fallback belongs in the site group and does not need an API redirect.

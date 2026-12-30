@@ -11,11 +11,11 @@ For Calendar releases, check that the month total matches the unfiltered ledger,
 
 The [calendar design](../../design/spending-calendar.html) is a standalone review file outside Hosting. Expenses → Calendar uses SpendingCalendar.tsx with all current profile expenses, independent of List filters. Keep ExpenseCard callbacks shared so viewers retain read-only access. Keep the selection ring distinct from pointer hover after scrolling. Verify both npm run typecheck and npm run typecheck:release because their library targets differ. Verify weekday alignment, Previous month, Today, keyboard selection and the return to the filtered list. Sum in paise, count linked payments once, and clear selection on profile switches. Do not publish sample data as a live fallback.
 
-After root dependency updates run npm ci, npm audit --audit-level=low, lint, typecheck and the browser suite. Check Radix Switch with keyboard and pointer input. Run the DOM tests against the locked jsdom on Node 24.
+For a shared lint dependency advisory check the root and historical Functions lockfiles separately. After root dependency updates run npm ci, npm audit --audit-level=low, lint, typecheck and the browser suite. Check Radix Switch with keyboard and pointer input. Run the DOM tests against the locked jsdom on Node 24.
 
-The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the beta page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.
+The public build incorporates the [pinned Android source](../../api/android-source.lock.json) for the Android landing page, Android privacy section and hosted reviewer media. Update that source through the Android repository. Keep the existing URLs and anchors on Firebase Hosting and GitHub Pages.
 
-Test the homepage badge, /android redirect, join steps, phone layouts and privacy anchor. An anonymous store response cannot prove installation. Check preview labels against the Android release track.
+Check that the Google Play badge and install guide open the public details page for app.myfinbuddy.android directly. Keep the Android feature link, /android redirect, #join fragment, Android privacy anchor and both reviewer videos working. Check Play without a tester session before claiming availability. When the listing is unavailable, keep web sign-in beside the Play link. Verify same-origin sign-in on both Hosting targets and the configured app origin from Pages.
 
 Read the [continuation](continuation.md), [design](../../docs/design.md), and [release plan](../../docs/release-plan.md). The web service uses React, Vite and TypeScript with `src/main.tsx` and `src/App.tsx` as entrypoints.
 
