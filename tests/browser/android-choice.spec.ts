@@ -1,5 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 
+const store = 'https://play.google.com/store/apps/details?id=app.myfinbuddy.android';
+
 test.describe('Android browser entry', () => {
   test.use({ userAgent: devices['Pixel 7'].userAgent, viewport: { width: 320, height: 650 }, hasTouch: true });
 
@@ -31,7 +33,7 @@ test.describe('Android browser entry', () => {
     await page.goto('/signin?android=unavailable');
     const choice = page.getByRole('dialog', { name: 'App didn’t open?' });
     await expect(choice).toHaveCSS('animation-name', 'none');
-    await expect(choice.getByRole('link', { name: 'Get the Android beta' })).toHaveAttribute('href', '/android/');
+    await expect(choice.getByRole('link', { name: 'Get FinBuddy on Google Play' })).toHaveAttribute('href', store);
     await page.keyboard.press('Tab');
     await expect(choice.getByRole('button', { name: 'Continue in browser' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -40,7 +42,7 @@ test.describe('Android browser entry', () => {
     await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
   });
 
-  test('works without tab storage and links directly to the beta instructions', async ({ page }) => {
+  test('works without tab storage and offers the public Play listing', async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(window, 'sessionStorage', { get: () => { throw new Error('Storage disabled'); } });
     });
@@ -48,9 +50,12 @@ test.describe('Android browser entry', () => {
     await page.getByRole('button', { name: 'Continue in browser' }).click();
     await expect(page.locator('.fb-choice')).toHaveCount(0);
     await page.reload();
-    await page.getByRole('link', { name: 'Get the Android beta', exact: true }).click();
-    await expect(page).toHaveURL(/\/android\/$/);
-    await expect(page.locator('.fb-choice')).toHaveCount(0);
+    const install = page.getByRole('link', { name: 'Get FinBuddy on Google Play', exact: true });
+    await expect(install).toBeVisible();
+    await expect(install).toHaveAttribute('href', store);
+    await page.route(store, route => route.fulfill({ contentType: 'text/html', body: '<title>Play</title>' }));
+    await install.click();
+    await expect(page).toHaveURL(store);
   });
 
   test('leaves demos, callbacks, direct links and installed web apps alone', async ({ page }) => {

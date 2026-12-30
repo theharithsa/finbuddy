@@ -45,3 +45,5 @@ Inspected `22fdc36bf8e6f7aa2f2a31f9b394dcb04575b115` on 10 November 2026. [PR #1
 - FinVision has an in-app personal planning pilot. Firebase lists its separate Hosting site under the same project. Verify its client identity and stored data before any integration or migration. Keep the [data](../service-firebase-data/SKILL.md) and [release](../../docs/release-plan.md) boundaries when adding an in-app feature.
 
 Home, Savings and More open /finvision in signed-in and demo workspaces. The goal dashboard and deposit editor use api/shared/planning-forecast.ts for monthly projections. Test an RD through entry, preview, save, reload and removal on desktop and mobile. Holdings and cash flow come from existing household data. [FinVision pilot](../../docs/finvision.md).
+
+[Public listing #290](https://github.com/theharithsa/finbuddy/issues/290) updates the install action in the pending chooser. Coordinate with [the public pages PR](https://github.com/theharithsa/finbuddy/pull/291) and verify Play availability before releasing this branch. The browser launch still needs the separate native alias.
