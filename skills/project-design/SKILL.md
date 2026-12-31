@@ -5,6 +5,8 @@ description: Design FinBuddy journeys, Material 3 screens, and financial data co
 
 # FinBuddy design
 
+On the web homepage, keep the demo and tour next to the headline. Check the Home, Expenses, Calendar and Savings switcher at small sizes. Use compact buttons with visible focus, 44 px targets and enough space for enlarged labels.
+
 Review the Android landing page at 320–1366 px. Check the fan of devices on first paint, landscape contrast in both modes, and each report brought forward. Preserve reduced motion and a readable static view.
 
 Use the Android tour as the mobile reading check. Verify day and night, large text, keyboard focus and reduced motion. Keep the scenario clearly labelled as sample data.

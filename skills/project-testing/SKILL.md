@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Run tests/browser/public-site.spec.ts and motion.spec.ts after homepage changes. Use arrow keys through all four gallery options. Verify the mobile source at 620 px and below, 125% text, tour playback, demo and FinVision routes. Include the Android suite when editing shared styles.
+
 Check the root npm audit including dev dependencies. The jsdom test environment uses ws, so review its locked version separately from the Android API pin. Run tests/browser/android-tour.spec.ts after changing the Android site pin. Decode every inline screenshot and bring all three reports forward with the keyboard. Check enlarged text and the static motion path.
 
 Check the root npm audit including dev dependencies. The jsdom test environment uses ws, so review its locked version separately from the Android API pin. Run tests/browser/android-tour.spec.ts at 320, 390, 768 and 1366 px. Verify both scenario balances, keyboard theme switching and 125% text. Check both published URLs with an Android user agent.
