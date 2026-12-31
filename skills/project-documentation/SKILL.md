@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Keep the Android landing page visual. Check the Google Play badge and web handoff, preserve #join and #features, and keep instructions in the help centre or expandable answers.
+
 Validate Android tour content against the native app. Check the SMS history skip rule, receipt limits, privacy link, offline upgrade warning and example arithmetic. Preserve the #join and #features anchors.
 
 For guide styling changes, check deep links, mobile Browse guides, keyboard navigation and reduced motion. Keep instructional text visible without scroll animation support.
