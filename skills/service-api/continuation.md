@@ -1,5 +1,7 @@
 # API continuation
 
+[Android landing page](https://github.com/theharithsa/finbuddy/issues/299) For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently. Check the merged revision against the deployed build before claiming publication.
+
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes the pinned website HTML and CSS. No Android API source, test, SMS permission or policy change is expected. Check the digests before promotion.
 
 [Android launch #290](https://github.com/theharithsa/finbuddy/issues/290) moves the shared Android source pin for public pages. The follow-up web sign-in links change only Android HTML and CSS from the initial candidate. The API source and test digests remain unchanged. No SMS contract, permissions or data changes are required.

@@ -7,11 +7,31 @@ for (const width of [320, 390, 768, 1366]) {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
     await page.goto('/android/');
     const main = page.locator('main.android');
+    await main.locator('img').evaluateAll(async images => {
+      await Promise.all(images.map(async image => {
+        const screenshot = image as HTMLImageElement;
+        screenshot.loading = 'eager';
+        await screenshot.decode();
+      }));
+    });
     await expect(main.locator('.valley')).toHaveCSS('animation-name', reduced ? 'none' : 'android-in');
     await main.getByRole('radio', { name: 'Day' }).focus();
     await page.keyboard.press('ArrowRight');
     await expect(main.getByRole('radio', { name: 'Night' })).toBeChecked();
     await expect(main.locator('.scene-note')).toContainText('₹44,310', { useInnerText: true });
+    const gallery = main.locator('.gallery');
+    await gallery.getByRole('radio', { name: 'Reports' }).focus();
+    for (const [position, caption] of [
+      ['right', 'purchases behind it'],
+      ['left', 'category budget'],
+      ['focus', 'weekly totals'],
+    ]) {
+      await page.keyboard.press('ArrowRight');
+      const front = gallery.locator('.phone.' + position);
+      await expect(front).toHaveCSS('z-index', '1');
+      await expect(front).toHaveCSS('transform', 'none');
+      await expect(gallery.locator('.screen-caption')).toContainText(caption, { useInnerText: true });
+    }
     await main.getByRole('radio', { name: '₹2,400' }).check();
     await expect(main.locator('.scenario [aria-live]')).toHaveText(/₹11,940.*₹46,360/s, { useInnerText: true });
     await main.getByRole('radio', { name: '₹3,200' }).check();

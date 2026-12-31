@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+The mobile landing page uses sample Android captures and day/night landscape layers. Confirm the pin includes all PNGs and both site files. Test the report selector, dinner switch, dining example and answers on Hosting and Pages.
+
 The Android tour belongs to FinBuddy-Mobile-Android/integration/site. Update the reviewed source pin after the Android PR merges. Test the Home Day and Night preview, interactive food example, expandable questions, Google Play listing and web alternatives on Hosting and Pages.
 
 Use site/landing.css for public motion shared with Android and guides, and src/styles/motion.css for the React workspace. Keep movement inside the no-preference media query. Do not animate amount values or recreate interactive controls to replay an entrance. The Android source remains pinned separately.
