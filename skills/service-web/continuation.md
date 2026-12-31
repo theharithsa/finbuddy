@@ -1,6 +1,6 @@
 # FinBuddy web continuation
 
-[Android landing page](https://github.com/theharithsa/finbuddy/issues/299) The mobile landing page uses sample Android captures and day/night landscape layers. Confirm the pin includes all PNGs and both site files. Test the report selector, dinner switch, dining example and answers on Hosting and Pages. Check the merged revision against the deployed build before claiming publication.
+[Android landing page](https://github.com/theharithsa/finbuddy/issues/299) Android PR #28 merged at 918bc45749c629bd51c15a7290436c05b26a968c with the reviewed source tree. The mobile landing page uses sample Android captures and day/night landscape layers. Confirm the pin includes all PNGs and both site files. Test the report selector, dinner switch, dining example and answers on Hosting and Pages. Check the merged revision against the deployed build before claiming publication.
 
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) consumes [Android PR #26](https://github.com/theharithsa/FinBuddy-Mobile-Android/pull/26). Confirm the full production and Pages tour, including the day/night preview and the ₹800 example. Both websites must use the reviewed Android HTML and CSS.
 
