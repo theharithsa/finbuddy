@@ -43,7 +43,7 @@ export function ExpenseInbox(props: Props) {
         }}
       >
         {panel && (
-          <DialogContent className="expense-inbox">
+          <DialogContent className="expense-inbox" data-dt-mask>
             <DialogHeader>
               <DialogTitle>{panel === 'gmail' ? 'Bills from Gmail' : 'Split expenses'}</DialogTitle>
               <DialogDescription>
@@ -262,7 +262,7 @@ function Splits({ user, expenses }: Props) {
       setShare('');
       setNotice(
         path === 'splits'
-          ? 'Request sent. Your friend can respond in Expenses → Split expenses.'
+          ? 'Request saved. If this address has a verified account, your friend can respond in Expenses → Split expenses.'
           : 'Request updated.',
       );
       setRows(await profileRequest<Split[]>(user, '/inbox/splits'));
@@ -353,7 +353,7 @@ function Splits({ user, expenses }: Props) {
         {source && (
           <>
             <label>
-              Friend’s FinBuddy email
+              Friend’s verified FinBuddy email
               <input type="email" required name="email" />
             </label>
             <label>

@@ -24,6 +24,14 @@ test('personal inbox links a payment once and posts only an accepted split', asy
   const created = await post('splits', input);
   assert.equal(created.status, 200);
   const { id } = (await created.json()) as { id: string };
+  const list = async (actor: typeof payer) => {
+    const response = await api('/inbox/splits', actor.idToken);
+    assert.equal(response.status, 200);
+    return (await response.json()) as { id: string; direction: string; state: string }[];
+  };
+  assert.equal((await list(friend)).find((row) => row.id === id)?.direction, 'received');
+  assert.equal((await list(payer)).find((row) => row.id === id)?.direction, 'sent');
+  assert.deepEqual(await list(other), []);
   assert.equal((await post('splits', input)).status, 409);
   assert.equal((await post('decision', { id, action: 'accept' }, other)).status, 404);
   assert.equal((await ledger(friend.localId).get()).empty, true);
@@ -35,6 +43,7 @@ test('personal inbox links a payment once and posts only an accepted split', asy
   assert.equal(received.size, 1);
   assert.equal(received.docs[0].get('amount'), 500);
   assert.equal((await post('decision', { id, action: 'settle' }, payer)).status, 200);
+  assert.equal((await list(friend)).find((row) => row.id === id)?.state, 'settled');
   assert.equal((await ledger(friend.localId).get()).size, 1);
   for (const action of ['decline', 'cancel', 'change']) {
     const doc = await ledger(payer.localId).add({ ...payment, createdAt: new Date().toISOString() });
@@ -47,6 +56,18 @@ test('personal inbox links a payment once and posts only an accepted split', asy
         200,
       );
     assert.equal((await post('decision', { id: request.id, action: 'accept' }, friend)).status, 409);
+    if (action === 'cancel') {
+      const retry = await post('splits', { ...input, expenseId: doc.id });
+      assert.equal(retry.status, 200);
+      assert.notEqual(((await retry.json()) as { id: string }).id, request.id);
+      assert.equal((await post('decision', { id: request.id, action: 'accept' }, friend)).status, 409);
+    }
   }
   assert.equal((await ledger(friend.localId).get()).size, 1);
+  const separate = { ...bill, key: 'b'.repeat(64), distinct: true };
+  const responses = await Promise.all([post('bills', separate), post('bills', separate)]);
+  for (const response of responses) assert.equal(response.status, 200);
+  const ids = await Promise.all(responses.map(async (r) => ((await r.json()) as { id: string }).id));
+  assert.equal(ids[0], ids[1]);
+  assert.equal((await ledger(payer.localId).doc(ids[0]).get()).get('amount'), 1000);
 });
