@@ -187,3 +187,48 @@ test('back to bills discards a preview without adding an expense', async () => {
   expect(screen.getByText('Dinner receipt')).toBeTruthy();
   expect(calls).not.toHaveBeenCalled();
 });
+
+test('equal repayments require a separate confirmation and never reuse a linked credit', async () => {
+  const row = {
+    id: 'a',
+    direction: 'sent',
+    state: 'pending',
+    other: 'a@example.test',
+    date: '2024-01-01',
+    label: 'Lunch',
+    total: 900,
+    share: 300,
+    source: payment.id,
+  };
+  const settled = {
+    ...row,
+    id: 'b',
+    state: 'settled',
+    other: 'b@example.test',
+    paidOn: '2024-01-02',
+    incomeId: 'paid',
+  };
+  const calls = vi.fn(async (_url: string, o: RequestInit) =>
+    Response.json(o.method === 'GET' ? [row, settled] : {}),
+  );
+  vi.stubGlobal('fetch', calls);
+  render(
+    <Splits
+      user={user}
+      expenses={[payment]}
+      income={[{ id: 'paid', name: 'Already linked', date: '2024-01-02', amountPaise: 30000 }]}
+    />,
+  );
+  fireEvent.click(await screen.findByText('Record repayment'));
+  const control = screen.getByLabelText('Income received') as HTMLSelectElement;
+  expect(control.value).toBe('');
+  expect(control.textContent).not.toContain('Already linked');
+  fireEvent.change(control, { target: { value: 'offline' } });
+  fireEvent.change(screen.getByLabelText('Date for new income'), { target: { value: '2024-01-02' } });
+  fireEvent.click(screen.getByText(/Confirm ₹300/));
+  await waitFor(() =>
+    expect(
+      JSON.parse(String(calls.mock.calls.find(([u]) => u.endsWith('/decision'))?.[1].body)),
+    ).toMatchObject({ id: 'a', distinct: true, offline: true }),
+  );
+});

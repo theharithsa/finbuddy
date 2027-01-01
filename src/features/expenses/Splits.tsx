@@ -335,12 +335,21 @@ export function Splits({ user, expenses, income = [] }: Props) {
           {list.map((row) => {
             const own = row.direction === 'sent';
             const link = location.origin + '/app#pay/' + row.guestCode;
-            const candidates = income.filter(
-              (i) =>
-                i.date >= row.date &&
-                i.amountPaise === Math.round(row.share * 100) &&
-                !rows.some((r) => r.incomeId === i.id),
+            const credits = income.filter(
+              (i) => i.date >= row.date && i.amountPaise === Math.round(row.share * 100),
             );
+            const candidates = credits.filter((i) => !rows.some((r) => r.incomeId === i.id));
+            const hasLinked =
+              credits.length > candidates.length ||
+              rows.some(
+                (r) =>
+                  r.direction === 'sent' &&
+                  r.state === 'settled' &&
+                  r.share === row.share &&
+                  r.paidOn &&
+                  r.paidOn >= row.date,
+              );
+            const chooseCredit = hasLinked || candidates.length > 0;
             const collected = rows
               .filter(
                 (r) =>
@@ -420,7 +429,7 @@ export function Splits({ user, expenses, income = [] }: Props) {
                               ? { incomeId: value.slice(7) }
                               : {
                                   paidOn: data.get('date'),
-                                  distinct: candidates.length > 0,
+                                  distinct: chooseCredit,
                                   offline: value === 'offline',
                                 }),
                           });
@@ -428,8 +437,8 @@ export function Splits({ user, expenses, income = [] }: Props) {
                       >
                         <label>
                           Income received
-                          <select name="incomeId" required defaultValue={candidates.length ? '' : 'new'}>
-                            <option value="">Select the matching credit</option>
+                          <select name="incomeId" required defaultValue={chooseCredit ? '' : 'new'}>
+                            <option value="">Choose how you were paid</option>
                             {candidates.map((i) => (
                               <option key={i.id} value={'credit:' + i.id}>
                                 {i.date} · {i.name} · {money(row.share)}
@@ -451,6 +460,8 @@ export function Splits({ user, expenses, income = [] }: Props) {
                           />
                         </label>
                         <p>
+                          {hasLinked &&
+                            'A payment of this amount is already linked. Only add income for a separate payment. '}
                           Confirm only after receiving the money. Link existing income if you already recorded
                           it.
                         </p>
