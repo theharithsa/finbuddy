@@ -25,6 +25,8 @@ import { discardReceipt, prepareReceipt, receiptInput, type PreparedReceipt } fr
 import type { FinancialScope, SharedScope } from './financial-scope';
 import { planningDispatch } from './planning-routes';
 import { dispatchAndroidOperation, handlesAndroidOperation } from './android/routes';
+import { gmailRequest,scheduledGmail } from './gmail-sync';
+import { inbox, guestPayment } from './expense-inbox';
 
 const app = initializeApp();
 const db = getFirestore(app);
@@ -90,10 +92,19 @@ function queryPage(request: Request) {
 async function dispatch(operation: Operation, request: Request, response: Response, params: Record<string,string>) {
   const id = params.id ? decodeId(params.id) : '';
   const selected = params.profileId ? requestData(profileId, params.profileId) : '';
+  if(operation.id==='guest-payment')return jsonReply(response,200,await guestPayment(db,requestBody(request)));
   if (operation.access === 'public') {
     return jsonReply(response, 200, { status: 'ok' });
   }
   const token = bearer(request.get('Authorization'));
+  if(operation.id.startsWith('gmail-')){
+    const session=await sessionUser(auth,token);
+    return jsonReply(response,200,await gmailRequest(db,auth,session,operation.id,operation.request?requestBody(request):undefined));
+  }
+  if (operation.id.startsWith('inbox-')) {
+    const session = await sessionUser(auth, token);
+    return jsonReply(response, 200, await inbox(db, auth, session, operation.id, operation.request ? requestBody(request) : undefined));
+  }
   if (handlesAndroidOperation(operation.id)) {
     const session = await sessionUser(auth, token);
     return jsonReply(response, 200, await dispatchAndroidOperation(operation.id, db, session, requestBody(request)));
@@ -285,6 +296,11 @@ const finbuddyApi = onRequest({
       errorReply(error, response, 'swagger')?.();
       return;
     }
+  }
+  if(path==='/internal/gmail' && request.method==='POST'){
+    try{jsonReply(response,200,await scheduledGmail(db,auth,request.get('Authorization')))();}
+    catch(error){errorReply(error,response,'gmail-scheduler')?.();}
+    return;
   }
   for (const operation of operations) {
     if (operation.method !== request.method) continue;

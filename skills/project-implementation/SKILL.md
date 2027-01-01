@@ -5,6 +5,9 @@ description: Implement FinBuddy features or fixes through the issue-linked App L
 
 # FinBuddy implementation
 
+Preserve the original debit. Reconcile a UPI repayment exactly once through household income and import the recipient share on verified sign-in. Follow docs/expense-inbox.md.
+
+
 Include the affected SKILL.md and service continuation with each implementation or dependency PR. Follow the [update checklist](../README.md) and review all owners when paths overlap.
 
 Start from the checked `main` revision and use the [delivery procedure](../../docs/delivery.md). Use the [catalog](../catalog.json) to find the source owners and read their continuations.

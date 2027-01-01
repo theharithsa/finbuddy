@@ -1,0 +1,307 @@
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.expense-inbox {
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.expense-inbox form,
+.expense-inbox label {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.expense-inbox label {
+  font-weight: 550;
+  gap: 0.25rem;
+}
+.expense-inbox :is(input, select, .bill-subject) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  padding: 0.6rem;
+  color: inherit;
+  background: var(--m3-surface);
+}
+.expense-inbox .bill-subject {
+  text-align: left;
+  cursor: pointer;
+}
+.expense-inbox p {
+  line-height: 1.5;
+  font-size: 0.94rem;
+}
+.expense-inbox article {
+  border-bottom: 1px solid currentColor;
+  padding-block: 1rem;
+}
+.expense-inbox article button {
+  margin: 0.65rem 0.5rem 0 0;
+}
+.expense-inbox a {
+  text-decoration: underline;
+}
+
+.split-totals,
+.sync-card,
+.guest-sheet {
+  background: var(--m3-surface-low);
+  color: var(--m3-on-surface);
+  border-radius: 20px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.split-totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.split-totals strong {
+  display: block;
+  font-size: 1.25rem;
+}
+.sync-card h3 {
+  font-weight: 650;
+}
+.guest-sheet {
+  width: min(28rem, calc(100% - 2rem));
+  margin: 10svh auto;
+  padding: 1.5rem;
+  gap: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.guest-sheet h1 {
+  font-size: 2.4rem;
+  font-weight: 650;
+}
+.guest-pay {
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+  text-align: center;
+  border-radius: 24px;
+  padding: 0.8rem;
+}
+.expense-inbox article a {
+  display: inline-block;
+  margin-right: 0.7rem;
+}
+
+.expense-inbox article form {
+  margin-top: 1rem;
+}
+.expense-inbox article p {
+  margin-block: 0.35rem;
+}
+
+/* Shared payments and private bill review */
+.expense-inbox.friends-page {
+  max-height: none;
+  overflow: visible;
+  display: grid;
+  gap: 1.3rem;
+  max-width: 70rem;
+  margin-inline: auto;
+  width: 100%;
+  min-width: 0;
+}
+.friends-page h1 {
+  font-size: clamp(1.8rem, 4vw, 2.6rem);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  font-weight: 650;
+  margin-bottom: 0.4rem;
+}
+.friends-page h2,
+.mail-review h3 {
+  font-size: 1.15rem;
+  font-weight: 650;
+  margin-bottom: 0.7rem;
+}
+.friends-layout,
+.review-columns {
+  display: grid;
+  gap: clamp(1rem, 3vw, 2rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.friends-layout > *,
+.review-columns > * {
+  min-width: 0;
+}
+.split-builder,
+.split-history,
+.mail-paper,
+.manual-mail {
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: 24px;
+  background: var(--m3-surface-low);
+}
+.friends-page .split-totals {
+  padding: 0;
+  background: none;
+  gap: 1rem;
+}
+.friends-page .split-totals span {
+  padding: clamp(0.8rem, 2vw, 1.5rem);
+  border-radius: 22px;
+  background: var(--m3-surface-low);
+  font-size: 0.9rem;
+}
+.friends-page .split-totals span:first-child,
+.my-share,
+.manual-mail {
+  background: color-mix(in srgb, var(--m3-primary) 10%, var(--m3-surface));
+}
+.friends-page .split-totals strong {
+  font-size: clamp(1.1rem, 3vw, 2rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+.expense-inbox :is(input, select, .bill-subject),
+.expense-inbox article {
+  border-color: color-mix(in srgb, currentColor 23%, transparent);
+}
+.expense-inbox :is(input, select, .bill-subject):focus-visible {
+  outline: 2px solid var(--m3-primary);
+  outline-offset: 2px;
+}
+.expense-inbox.friends-page form,
+.review-columns form {
+  gap: 1rem;
+}
+.share-modes {
+  display: flex;
+  border-radius: 24px;
+  background: var(--m3-surface);
+  padding: 4px;
+}
+.share-modes button {
+  min-height: 42px;
+  border-radius: 22px;
+  font-weight: 550;
+  flex: 1;
+  font-size: 0.875rem;
+}
+.share-modes button[aria-pressed='true'] {
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+}
+.friend-row,
+.my-share {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+  padding: 0.9rem;
+  border-radius: 16px;
+}
+.friend-row {
+  background: var(--m3-surface);
+}
+.share-line {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.share-line button,
+.mail-back,
+.friends-page summary {
+  color: var(--m3-primary);
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  text-align: left;
+}
+.share-inputs {
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+}
+.share-inputs.equal {
+  grid-template-columns: minmax(0, 1fr);
+}
+.share-track {
+  display: flex;
+  gap: 3px;
+  height: 0.55rem;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.share-track i {
+  background: var(--m3-primary);
+}
+.split-history article:last-child {
+  border: 0;
+}
+.friends-page details label {
+  margin-top: 0.6rem;
+}
+.expense-inbox.mail-review {
+  max-width: min(39rem, 94vw);
+  width: 94vw;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: 24px;
+  gap: 1rem;
+}
+.expense-inbox.mail-review:has(.review-columns) {
+  max-width: min(60rem, 94vw);
+}
+.manual-mail {
+  display: grid;
+  gap: 0.65rem;
+}
+.bill-subject .share-line {
+  font-size: 0.84rem;
+  margin-bottom: 0.3rem;
+  color: var(--m3-primary);
+}
+.expense-inbox .bill-subject {
+  padding: 0.9rem 1rem;
+}
+.expense-inbox .bill-subject:hover {
+  background: var(--m3-surface-low);
+}
+.mail-text {
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 42dvh;
+  line-height: 1.6;
+  font-size: 0.92rem;
+  margin-top: 1rem;
+  overflow-wrap: anywhere;
+}
+.mail-paper p {
+  margin-top: 0.5rem;
+}
+.expense-inbox [role='status']:empty {
+  display: none;
+}
+@media (max-width: 760px) {
+  .friends-layout,
+  .review-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mail-text {
+    max-height: 24dvh;
+  }
+  .expense-inbox :is(input, select) {
+    font-size: 1rem;
+  }
+}
+@media (max-width: 480px) {
+  .share-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .friends-page .split-totals {
+    gap: 0.55rem;
+  }
+}

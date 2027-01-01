@@ -5,6 +5,9 @@ description: Design FinBuddy journeys, Material 3 screens, and financial data co
 
 # FinBuddy design
 
+Show owed amounts separately from posted income in Friends & Splits. Keep guest payment links read-only and clearly distinguish manual and automatic Gmail consent. Test guest sheets, split totals and Gmail summaries in both Material color modes.
+
+
 On the web homepage, keep the demo and tour next to the headline. Check the Home, Expenses, Calendar and Savings switcher at small sizes. Use compact buttons with visible focus, 44 px targets and enough space for enlarged labels.
 
 Review the Android landing page at 320–1366 px. Check the fan of devices on first paint, landscape contrast in both modes, and each report brought forward. Preserve reduced motion and a readable static view.

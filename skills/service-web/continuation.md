@@ -1,5 +1,16 @@
 # FinBuddy web continuation
 
+[Release scope](../../docs/expense-inbox.md) Show Friends & Splits in both environments. Keep Gmail manual and automatic controls in preprod only until restricted-scope approval. Test the production shortcut without Google consent.
+
+[Group payments and Gmail review](../../docs/expense-inbox.md) Use Personal → More → Friends & Splits. Keep the Expenses shortcut pointing to the same page. Review each Gmail message as inert text, with a back action, sender, date and pagination through 60 days. Never send preview text with the expense.
+
+[Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.
+
+[#304 and #305](../../docs/expense-inbox.md) Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Verify live Google grants and background processing before rollout.
+
+
+#306 promoted the tested #303 source at 0568d459. The #307 skill-only sync landed on preprod afterwards and was outside that production release. Wait for final checks before acting on an interim behind status.
+
 [Web homepage #302](https://github.com/theharithsa/finbuddy/issues/302) uses separate desktop and phone demo captures. Switching views is local to the page. Test the two build targets, gallery selection, monthly breakdown, sign-in, Android and the captioned tour. Verify the deployed revision before announcing publication.
 
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) Android PR #28 merged at 918bc45749c629bd51c15a7290436c05b26a968c with the reviewed source tree. The mobile landing page uses sample Android captures and day/night landscape layers. Confirm the pin includes all PNGs and both site files. Test the report selector, dinner switch, dining example and answers on Hosting and Pages. Check the merged revision against the deployed build before claiming publication.

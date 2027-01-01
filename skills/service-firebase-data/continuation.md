@@ -1,5 +1,12 @@
 # Firebase data continuation
 
+[Group payments and Gmail review](../../docs/expense-inbox.md) Track remaining invitations in the source lock (legacy default one). Cancel or decline only the individual share. A settled or active sibling keeps the payment locked. Expose source IDs only to the payer.
+
+[Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Keep settlement and claim independent. Late signup creates share-{id} once on the original date and preserves the linked householdIncome record. Test under both emulator policies.
+
+[#304 and #305](../../docs/expense-inbox.md) Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit. Verify live Google grants and background processing before rollout.
+
+
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed. Check the merged revision against the deployed build before claiming publication.
 
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes only the HTML and CSS input digests in the Android lock. The sample balance and spending example read no household data. Keep the existing release checks for both policies and account boundaries.
