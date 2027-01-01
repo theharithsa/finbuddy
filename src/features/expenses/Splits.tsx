@@ -16,6 +16,7 @@ type Split = {
   date: string;
   guestCode?: string;
   paidOn?: string;
+  offline?: boolean;
   incomeId?: string;
 };
 interface Props {
@@ -203,9 +204,11 @@ export function Splits({ user, expenses, income = [] }: Props) {
             </p>
             <p>
               {row.state === 'settled'
-                ? 'Paid ' +
+                ? (row.offline ? 'Settled offline on ' : 'Settled on ') +
                   row.paidOn +
-                  (own ? ' · Income ' + money(row.share) + ' · Net spend ' + money(row.total - row.share) : '')
+                  (own
+                    ? ' · Income ' + money(row.share) + ' · Net spend ' + money(row.total - row.share)
+                    : ' · Nothing to pay')
                 : open(row)
                   ? own
                     ? 'Waiting for repayment'
@@ -241,17 +244,24 @@ export function Splits({ user, expenses, income = [] }: Props) {
                     </Button>
                   </>
                 )}
+                {!row.guestCode && <p>The payment link expired. You can still record a repayment.</p>}
                 <Button onClick={() => show(row.id === focus ? '' : row.id)}>Record repayment</Button>
                 {focus === row.id && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
                       const data = new FormData(e.currentTarget);
-                      const value = data.get('incomeId');
+                      const value = String(data.get('incomeId'));
                       void send('decision', {
                         id: row.id,
                         action: 'settle',
-                        ...(value === 'new' ? { paidOn: data.get('date'), distinct: true } : { incomeId: value }),
+                        ...(value.startsWith('credit:')
+                          ? { incomeId: value.slice(7) }
+                          : {
+                              paidOn: data.get('date'),
+                              distinct: candidates.length > 0,
+                              offline: value === 'offline',
+                            }),
                       });
                     }}
                   >
@@ -260,18 +270,19 @@ export function Splits({ user, expenses, income = [] }: Props) {
                       <select name="incomeId" required defaultValue={candidates.length ? '' : 'new'}>
                         <option value="">Select the matching credit</option>
                         {candidates.map((i) => (
-                          <option key={i.id} value={i.id}>
+                          <option key={i.id} value={'credit:' + i.id}>
                             {i.date} · {i.name} · {money(row.share)}
                           </option>
                         ))}
-                        <option value="new">New payment · add income once</option>
+                        <option value="offline">Cash or offline payment · add income</option>
+                        <option value="new">Bank transfer · add income</option>
                       </select>
                     </label>
                     <label>
                       Date for new income
                       <input type="date" name="date" min={row.date} max={today} defaultValue={today} required />
                     </label>
-                    <p>Check your bank before confirming. Link an existing credit if you already recorded it.</p>
+                    <p>Confirm only after receiving the money. Link existing income if you already recorded it.</p>
                     <Button disabled={busy}>Confirm {money(row.share)} received</Button>
                   </form>
                 )}

@@ -135,7 +135,8 @@
           "paragraphs": [
             "In Personal → Expenses, choose Import from Gmail. Use manual review for a single bill, or enable automatic import where available. Check the last batch, compare uncertain matches with your bank SMS and use Link for a debit already recorded. Disconnect to stop background checks.",
             "Choose Friends & Splits, select your ₹1,000 payment, check your friend’s email and save their ₹500 share. Use Email payment link to send a private link. Your friend can pay directly without joining. On web sign-in with that verified email their share appears in Expenses.",
-            "Look for the ₹500 income credit. If it did not match automatically, choose Record repayment and link the existing credit, or confirm new income once after checking your bank. Your ₹1,000 debit less the repayment leaves ₹500 spent. Opening a link alone never settles a split."
+            "Look for the ₹500 income credit. If it did not match automatically, choose Record repayment and link the existing credit, or confirm new income once after checking your bank. Your ₹1,000 debit less the repayment leaves ₹500 spent. Opening a link alone never settles a split.",
+            "For cash, choose Record repayment → Cash or offline payment and enter the date received. Link existing income if you already recorded it. Payment links expire after 30 days. Your friend can still sign in later with the invited address and see the original expense marked settled with nothing to pay."
           ]
         },
         {

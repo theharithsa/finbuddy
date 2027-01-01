@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.
+
 [#304 and #305](../../docs/expense-inbox.md) Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Verify live Google grants and background processing before rollout.
 
 

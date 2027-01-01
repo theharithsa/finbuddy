@@ -5,6 +5,8 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
+Keep settlement and claim independent. Late signup creates share-{id} once on the original date and preserves the linked householdIncome record. Test under both emulator policies.
+
 Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit.
 
 

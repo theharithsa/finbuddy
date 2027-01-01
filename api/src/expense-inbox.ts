@@ -35,6 +35,7 @@ const answer = z.strictObject({
   id: z.string().regex(/^[a-f0-9]{64}$/),
   action: z.enum(['decline', 'cancel', 'settle']),
   paidOn: day.optional(),
+  offline: z.boolean().optional(),
   incomeId: documentId.optional(),
   distinct: z.boolean().optional(),
 });
@@ -50,6 +51,7 @@ const splitView = z.object({
   state,
   guestCode: code.optional(),
   paidOn: day.optional(),
+  offline: z.boolean().optional(),
   incomeId: documentId.optional(),
 });
 const saved = z.object({ id: z.string() });
@@ -153,6 +155,12 @@ export async function importBill(db: Firestore, uid: string, input: z.infer<type
   });
 }
 
+// Link expiry affects unauthenticated payment access only. Claims have no link deadline.
+function activeGuestLink(state: string, createdAt: string): boolean {
+  const expiresAt = Date.parse(createdAt) + 30 * 86_400_000;
+  return (state === 'pending' || state === 'accepted') && Date.now() < expiresAt;
+}
+
 export async function inbox(db: Firestore, auth: Auth, session: DecodedIdToken, operation: string, body: unknown) {
   const uid = session.uid;
   if (operation === 'inbox-bill') return importBill(db, uid, requestData(bill, body));
@@ -178,9 +186,10 @@ export async function inbox(db: Firestore, auth: Auth, session: DecodedIdToken, 
           !['pending', 'settled'].includes(row.state)
         )
           return false;
-        const source = ownerCollection(db, row.sender, 'expenses').doc(row.source);
-        const original = await tx.get(source);
-        if (row.state !== 'settled' && !original.updateTime?.isEqual(row.version)) return false;
+        if (row.state === 'pending') {
+          const source = ownerCollection(db, row.sender, 'expenses').doc(row.source);
+          if (!(await tx.get(source)).updateTime?.isEqual(row.version)) return false;
+        }
         const dest = ownerCollection(db, uid, 'expenses').doc('share-' + doc.id);
         const expense = {
           amount: row.share,
@@ -193,7 +202,7 @@ export async function inbox(db: Firestore, auth: Auth, session: DecodedIdToken, 
         tx.update(doc.ref, {
           waitingFor: null,
           recipientUid: uid,
-          state: row.state === 'settled' ? 'settled' : 'accepted',
+          ...(row.state === 'pending' ? { state: 'accepted' } : {}),
           posted: expense,
         });
         return true;
@@ -214,7 +223,7 @@ export async function inbox(db: Firestore, auth: Auth, session: DecodedIdToken, 
       return [
         splitView.parse({
           ...row,
-          guestCode: own && ['pending', 'accepted'].includes(row.state) ? row.guestCode : undefined,
+          guestCode: own && activeGuestLink(row.state, row.createdAt) ? row.guestCode : undefined,
           incomeId: own ? row.incomeId : undefined,
           id: doc.id,
           direction: own ? 'sent' : 'received',
@@ -311,12 +320,13 @@ export async function inbox(db: Firestore, auth: Auth, session: DecodedIdToken, 
         );
         if (!similar.empty && !decision.distinct)
           conflict('Link the existing income or confirm another transfer.');
-        tx.create(credit, { amountPaise, date, name: ('Repayment - ' + row.label).slice(0, 80) });
+        const prefix = decision.offline ? 'Offline repayment - ' : 'Repayment - ';
+        tx.create(credit, { amountPaise, date, name: (prefix + row.label).slice(0, 80) });
       }
       if (!day.safeParse(date).success || date < row.date || date > indiaToday())
         conflict('Check the payment date.');
       tx.create(lock, { recordId: id });
-      tx.update(ref, { state: next, incomeId: credit.id, paidOn: date });
+      tx.update(ref, { state: next, incomeId: credit.id, paidOn: date, offline: decision.offline === true });
     } else {
       if (row.posted) {
         const expense = ownerCollection(db, row.recipientUid, 'expenses').doc('share-' + id);
@@ -347,11 +357,7 @@ export async function guestPayment(db: Firestore, body: unknown) {
     .limit(1)
     .get();
   const row = found.docs[0]?.data();
-  if (
-    !row ||
-    !['pending', 'accepted'].includes(row.state) ||
-    Date.now() - Date.parse(row.createdAt) > 30 * 86400000
-  )
+  if (!row || !activeGuestLink(row.state, row.createdAt))
     throw new ApiError(404, 'unavailable', 'This request has ended.');
   return { date: row.date, share: row.share, label: row.label, payTo: row.payTo ?? undefined };
 }

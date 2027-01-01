@@ -19,8 +19,7 @@ process.env.FINBUDDY_ENVIRONMENT = 'prod';
 const app = initializeApp({ projectId: project, storageBucket: `${project}.appspot.com` });
 const db = getFirestore(app);
 
-async function account(claims?: Record<string, unknown>, verify = false) {
-  const email = `${randomUUID()}@example.test`;
+async function account(claims?: Record<string, unknown>, verify = false, email = `${randomUUID()}@example.test`) {
   const response = await fetch(`http://${authHost}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=demo-key`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password: 'synthetic-account-only', returnSecureToken: true }),

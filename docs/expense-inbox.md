@@ -17,6 +17,12 @@ Choose bills manually to inspect one of ten recent bills, including a PDF or att
 3. Rahul can verify your UPI ID, open his payment app and pay without a FinBuddy account. Opening a link never confirms payment. On web sign-in with the verified invited email, even after payment, his personal account imports his ₹500 share once. Review unexpected entries under Friends & Splits and choose Remove from my expenses. A payer cannot cancel a share after it is posted to another ledger.
 4. A supported bank email with a unique UPI reference, matching sender VPA, date, amount and exactly one open request can automatically add repayment income. Otherwise choose Record repayment, check your bank and link an existing credit or confirm new income. No bank balance or transfer is initiated by FinBuddy. ₹1,000 paid less ₹500 received leaves ₹500 spent. The overview includes the ₹500 credit in income once. Rahul’s settlement does not add a second expense.
 
+### If Rahul pays cash and signs up later
+
+Open Friends & Splits → Record repayment. If you already entered the money as income, choose that credit. Otherwise select Cash or offline payment, choose the date you received it and confirm. FinBuddy keeps the original ₹1,000 debit and records ₹500 income once. Cash must be confirmed by the payer.
+
+After 30 days the guest link stops working. The payment history remains. Even if Rahul first signs in on day 31, his verified email imports one ₹500 expense dated on the original purchase day. The split shows the settlement date and ₹0 to pay. If you have yet to confirm the cash payment, you can still record it after the link expires. Expiration alone never marks a payment as received.
+
 One friend per payment. Recurring bill payments and incoming shares cannot be split again. Repayments are recorded on the credit date. The original expense stays in its purchase month. Changing a payment before settlement requires review.
 
 ## Operations and release

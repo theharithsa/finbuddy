@@ -72,3 +72,62 @@ test('a payment defaults to an equal share and sends only an invitation', async 
     expenseId: payment.id,
   });
 });
+
+test('a guest sees a settled historical share without a payment prompt or outstanding balance', async () => {
+  const row = {
+    id: 'share1',
+    direction: 'received',
+    state: 'settled',
+    other: 'payer@example.test',
+    date: '2024-01-01',
+    label: 'Dinner',
+    total: 1000,
+    share: 500,
+    paidOn: '2024-01-02',
+    offline: true,
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => Response.json(url.endsWith('/claim') ? { count: 1 } : [row])),
+  );
+  render(<ExpenseInbox user={user} expenses={[]} categories={['Food']} />);
+  fireEvent.click(screen.getByText('Friends & Splits'));
+  await screen.findByText('Settled offline on 2024-01-02 · Nothing to pay');
+  expect(screen.getByText('To pay').textContent).toContain('₹0.00');
+  expect(
+    screen.queryByText(/Pay your friend|Waiting for repayment|Record repayment|Email payment link/),
+  ).toBeNull();
+});
+
+test('the payer can record offline income after a guest link expires', async () => {
+  const row = {
+    id: 'share2',
+    direction: 'sent',
+    state: 'pending',
+    other: 'guest@example.test',
+    date: '2024-01-01',
+    label: 'Dinner',
+    total: 1000,
+    share: 500,
+  };
+  const calls = vi.fn(async (_url: string, options: RequestInit) =>
+    Response.json(options.method === 'GET' ? [row] : {}),
+  );
+  vi.stubGlobal('fetch', calls);
+  render(<ExpenseInbox user={user} expenses={[payment]} categories={['Food']} />);
+  fireEvent.click(screen.getByText('Friends & Splits'));
+  fireEvent.click(await screen.findByText('Record repayment'));
+  expect(screen.queryByText('Copy link')).toBeNull();
+  fireEvent.change(screen.getByLabelText('Income received'), { target: { value: 'offline' } });
+  fireEvent.change(screen.getByLabelText('Date for new income'), { target: { value: '2024-01-02' } });
+  fireEvent.click(screen.getByText(/Confirm ₹500/));
+  await waitFor(() => {
+    const request = calls.mock.calls.find(([url]) => url.endsWith('/decision'));
+    expect(JSON.parse(String(request?.[1].body))).toMatchObject({
+      id: row.id,
+      action: 'settle',
+      paidOn: '2024-01-02',
+      offline: true,
+    });
+  });
+});

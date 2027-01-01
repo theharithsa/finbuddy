@@ -84,6 +84,8 @@ test('verified shares reconcile income once, even for a guest who joins after re
   assert.equal((await post('decision', { id: second, action: 'settle', paidOn: '2024-01-03' })).status, 409);
   assert.equal((await post('decision', { id: second, action: 'settle', incomeId: existing.id })).status, 200);
   assert.equal((await income.get()).size, 2);
+  // The payer recorded the transfer before the guest joined. Advance past link expiry.
+  await db.collection('prod/data/expenseSplits').doc(second).update({ createdAt: '2024-01-01T00:00:00Z' });
   const newcomer = await account();
   assert.equal((await post('claim', {}, newcomer)).status, 403);
   await getAuth(app).updateUser(newcomer.localId, { email: guestEmail, emailVerified: true });
@@ -101,6 +103,8 @@ test('verified shares reconcile income once, even for a guest who joins after re
   assert.equal((await post('claim', {}, { ...newcomer, idToken: token.idToken })).status, 200);
   assert.equal((await ledger(newcomer.localId).get()).size, 1);
   assert.equal((await ledger(newcomer.localId).get()).docs[0].get('amount'), 500);
+  const historical = (await list({ ...newcomer, idToken: token.idToken })).find((row) => row.id === second);
+  assert.equal(historical?.state, 'settled');
   const third = await invite({ ...input, expenseId: (await create()).id });
   assert.equal((await post('decision', { id: third, action: 'settle', incomeId: existing.id })).status, 409);
   assert.equal((await post('decision', { id: third, action: 'cancel' })).status, 200);
@@ -117,6 +121,73 @@ test('verified shares reconcile income once, even for a guest who joins after re
   const settle = () => post('decision', { id: final, action: 'settle', paidOn: '2024-01-04' });
   for (const r of await Promise.all([settle(), settle()])) assert.equal(r.status, 200);
   assert.equal((await income.get()).size, 3);
+});
+
+test('offline repayment stays settled when the verified guest joins after 31 days', async () => {
+  const payer = await account(undefined, true);
+  const email = 'guest-' + payer.localId.toLowerCase() + '@example.test';
+  const root = db.collection('prod/data/users').doc(payer.localId);
+  const age = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const createdAt = age(31);
+  const date = createdAt.slice(0, 10);
+  const paidOn = age(30).slice(0, 10);
+  const payment = await root.collection('expenses').add({
+    amount: 1000,
+    category: 'Food & Dining',
+    description: 'Dinner',
+    date,
+    createdAt,
+  });
+  const send = (path: string, data: unknown) => api('/inbox/' + path, payer.idToken, 'POST', data);
+  const invite = await send('splits', { expenseId: payment.id, email, total: 1000, share: 500, label: 'Dinner' });
+  assert.equal(invite.status, 200);
+  const { id } = (await invite.json()) as { id: string };
+  const ref = db.collection('prod/data/expenseSplits').doc(id);
+  const code = (await ref.get()).get('guestCode');
+  const link = () => api('/inbox/guest', undefined, 'POST', { code });
+  assert.equal((await link()).status, 200);
+  // Move the invitation beyond the public link lifetime. An unpaid split must stay collectible.
+  await ref.update({ createdAt });
+  assert.equal((await link()).status, 404);
+  const list = async (token: string) =>
+    (await (await api('/inbox/splits', token)).json()) as {
+      state: string;
+      guestCode?: string;
+      paidOn?: string;
+      offline?: boolean;
+      incomeId?: string;
+    }[];
+  const [expired] = await list(payer.idToken);
+  assert.equal(expired.state, 'pending');
+  assert.equal(expired.guestCode, undefined);
+  const settle = () => send('decision', { id, action: 'settle', offline: true, paidOn });
+  assert.equal((await settle()).status, 200);
+  const guest = await account(undefined, true, email);
+  const claim = () => api('/inbox/claim', guest.idToken, 'POST', {});
+  assert.deepEqual(await (await claim()).json(), { count: 1 });
+  assert.deepEqual(await (await claim()).json(), { count: 0 });
+  assert.equal((await settle()).status, 200);
+  for (const token of [payer.idToken, guest.idToken]) {
+    const rows = await list(token);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].state, 'settled');
+    assert.equal(rows[0].paidOn, paidOn);
+    assert.equal(rows[0].offline, true);
+    assert.equal(rows[0].guestCode, undefined);
+  }
+  const guestRoot = db.collection('prod/data/users').doc(guest.localId);
+  const shares = await guestRoot.collection('expenses').get();
+  assert.equal(shares.size, 1);
+  assert.equal(shares.docs[0].get('amount'), 500);
+  assert.equal(shares.docs[0].get('date'), date);
+  assert.equal((await payment.get()).get('amount'), 1000);
+  const income = await root.collection('householdIncome').get();
+  assert.equal(income.size, 1);
+  assert.equal(income.docs[0].get('amountPaise'), 50000);
+  assert.equal(income.docs[0].get('date'), paidOn);
+  assert.equal((await list(payer.idToken))[0].incomeId, income.docs[0].id);
+  assert.equal((await list(guest.idToken))[0].incomeId, undefined);
+  assert.equal((await link()).status, 404);
 });
 
 test('automatic imports match SMS in either order and never commit a stale grant', async (t) => {
