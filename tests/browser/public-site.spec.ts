@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+for (const width of [320, 390, 768, 1366]) {
+  test('homepage previews the matching web screens at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 860 });
+    await page.emulateMedia({ reducedMotion: width === 320 ? 'reduce' : 'no-preference' });
+    await page.goto('/');
+    const gallery = page.getByRole('group', { name: 'Explore a sample household' });
+    await gallery.getByRole('radio', { name: 'Home' }).focus();
+    for (const screen of ['home', 'expenses', 'calendar', 'savings']) {
+      if (screen !== 'home') await page.keyboard.press('ArrowRight');
+      const preview = gallery.locator('figure:visible img');
+      await expect(preview).toHaveCount(1);
+      const selected = await preview.evaluate(async (node: HTMLImageElement) => {
+        await node.decode();
+        return new URL(node.currentSrc).pathname;
+      });
+      expect(selected).toBe('/media/web-' + screen + (width <= 620 ? '-mobile' : '') + '.jpg');
+    }
+    await expect(page.getByRole('link', { name: 'Explore Android' })).toHaveAttribute('href', 'android/');
+    await page.evaluate(() => { document.documentElement.style.fontSize = '125%'; });
+    const clipped = await page.locator('main').evaluate(main =>
+      main.scrollWidth > innerWidth || Array.from(main.querySelectorAll('label, a, h1, h2, h3, summary'))
+        .some(el => el.clientWidth && el.scrollWidth > el.clientWidth + 2));
+    expect(clipped).toBe(false);
+  });
+}
+
 test('homepage, demo and sign-in are distinct destinations', async ({ page }) => {
   const accountRequests: string[] = [];
   page.on('request', request => {
