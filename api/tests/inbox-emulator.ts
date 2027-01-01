@@ -141,7 +141,10 @@ test('automatic imports match SMS in either order and never commit a stale grant
   await reconcileSms(db, uid);
   assert.equal((await ledger.get()).size, 2);
   const ref = db.collection('prod/data/gmailSync').doc(uid);
-  await ref.set({ version: 'current' });
+  await ref.set({ version: 'current', encrypted: 'synthetic' });
+  const status = await api('/inbox/gmail/status', user.idToken);
+  assert.equal(status.status, 200);
+  assert.ok(!JSON.stringify(await status.json()).includes('synthetic'));
   await assert.rejects(postMail(db, uid, 'closed', item, { ref, version: 'revoked' }));
   const original = global.fetch;
   t.mock.method(global, 'fetch', async (input: Parameters<typeof fetch>[0], options: RequestInit) => {
@@ -160,4 +163,6 @@ test('automatic imports match SMS in either order and never commit a stale grant
   assert.equal((await scan()).created, 1);
   assert.equal((await scan()).created, 0);
   assert.equal((await ledger.get()).size, 3);
+  assert.equal((await api('/inbox/gmail/disconnect', user.idToken, 'POST', {})).status, 200);
+  assert.equal((await ref.get()).exists, false);
 });

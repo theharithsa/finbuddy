@@ -89,3 +89,19 @@
   display: inline-block;
   margin-right: 0.7rem;
 }
+
+.expense-inbox article form {
+  margin-top: 1rem;
+}
+.expense-inbox article p {
+  margin-block: 0.35rem;
+}
+.expense-inbox article button {
+  margin-top: 0.65rem;
+}
+.expense-inbox article {
+  padding-block: 1rem;
+}
+.guest-sheet {
+  width: min(28rem, calc(100% - 2rem));
+}

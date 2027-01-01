@@ -217,6 +217,11 @@ export async function gmailRequest(db: Firestore, auth: Auth, session: DecodedId
     return { enabled: false, attention: false, ...counters() };
   }
   if (!session.email_verified || !session.email) throw new ApiError(403, 'unverified', 'Verify your email first.');
+  // An existing connection can always be disconnected, even during a secret outage.
+  if (id === 'gmail-status') {
+    const saved = await ref.get();
+    if (saved.exists) return status.parse({ ...counters(), attention: false, ...saved.data(), enabled: true });
+  }
   const config = await configuration();
   if (id === 'gmail-connect') {
     const { code } = requestData(connect, body);

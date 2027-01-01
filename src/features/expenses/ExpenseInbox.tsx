@@ -40,7 +40,7 @@ export function ExpenseInbox(props: Props) {
               <DialogTitle>{panel === 'gmail' ? 'Bills from Gmail' : 'Friends & Splits'}</DialogTitle>
               <DialogDescription>
                 {panel === 'gmail'
-                  ? 'Choose a bill, then check for an existing SMS payment.'
+                  ? 'Link receipts to existing payments or add new expenses.'
                   : 'Keep the full payment and track each friend’s share.'}
               </DialogDescription>
             </DialogHeader>
@@ -139,8 +139,8 @@ function Bills({ user, expenses, categories }: Props) {
       {!messages && !draft && (
         <>
           <p>
-            Google asks for read access to your mailbox. FinBuddy checks up to ten matching subjects from the last
-            30 days and reads only the bill you select. Review the suggested details before saving.
+            Manual import checks up to ten matching subjects from the last 30 days and reads only the bill you
+            select. Review the suggested details before saving.
           </p>
           <p>
             Closing this window ends manual browsing. Automatic import runs until disconnected. Remove access in{' '}

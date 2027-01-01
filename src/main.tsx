@@ -16,7 +16,8 @@ import './styles/appearance.css';
 import './styles/palettes.css';
 import './styles/motion.css';
 
-initializeRum();
+// Guest payment links carry a private code in the fragment.
+if (!location.hash.startsWith('#pay/')) initializeRum();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing FinBuddy application root');

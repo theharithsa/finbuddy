@@ -46,7 +46,12 @@ export function Splits({ user, expenses, income = [] }: Props) {
   useEffect(() => {
     const abort = new AbortController();
     async function load() {
-      await profileRequest(user, '/inbox/claim', { method: 'POST', payload: {}, signal: abort.signal });
+      const claimed = await profileRequest<{ count: number }>(user, '/inbox/claim', {
+        method: 'POST',
+        payload: {},
+        signal: abort.signal,
+      });
+      if (claimed.count) note('New shares added. Remove any expense you don’t recognise.');
       setRows(await profileRequest<Split[]>(user, '/inbox/splits', { signal: abort.signal }));
     }
     void load().catch((e) => {
@@ -161,7 +166,7 @@ export function Splits({ user, expenses, income = [] }: Props) {
             </label>
             <p>
               Your share is {money(Math.max(0, payment.amount - Number(share)))}. Keep {money(payment.amount)} in
-              Expenses until the repayment comes in as income. Verify the address. Your friend will see your email,
+              Expenses. The repayment will appear as income. Verify the address. Your friend will see your email,
               note, date and amounts when they sign in.
             </p>
             <Button disabled={busy}>Save split</Button>

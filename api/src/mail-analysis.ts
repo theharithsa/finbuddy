@@ -73,7 +73,7 @@ export function analyse(mail: Mail, categories: string[], history: ExpenseExampl
     return;
   if (matches(banks) && /\bcredited\b/i.test(text)) {
     const amounts = [...text.matchAll(/(?:₹|INR|Rs\.?)\s*([\d,]+(?:\.\d{1,2})?)/gi)];
-    const vpas = [...text.matchAll(/\bfrom\s+(?:VPA\s*[:-]?\s*)?([\w.-]+@[\w.-]+)/gi)];
+    const vpas = [...text.matchAll(/\b(?:from|by)\s+(?:VPA\s*[:-]?\s*)?([\w.-]+@[\w.-]+)/gi)];
     const refs = [
       ...text.matchAll(/(?:UPI\s*)?(?:UTR|RRN|Ref(?:erence)?(?:\s*(?:No\.?|ID))?)\s*[:#-]?\s*(\d{12})\b/gi),
     ];

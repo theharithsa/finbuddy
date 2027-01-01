@@ -36,6 +36,7 @@ export function GmailAutomation({ user }: { user: User }) {
   const [note, notice] = useState('');
   const [busy, working] = useState(false);
   const [loaded, ready] = useState(false);
+  const [refresh, reload] = useState(0);
   useEffect(() => {
     const abort = new AbortController();
     void profileRequest<Status>(user, '/inbox/gmail/status', { signal: abort.signal })
@@ -59,7 +60,7 @@ export function GmailAutomation({ user }: { user: User }) {
         if (!abort.signal.aborted) notice('Automatic sync is unavailable. You can still choose bills below.');
       });
     return () => abort.abort();
-  }, [user]);
+  }, [user, refresh]);
   async function action(name: string, code?: string) {
     working(true);
     notice('');
@@ -69,6 +70,7 @@ export function GmailAutomation({ user }: { user: User }) {
         payload: code ? { code } : {},
       });
       set(next);
+      if (name === 'disconnect') reload((v) => v + 1);
       if (name === 'disconnect')
         notice(
           'Sync stopped. Saved entries stay in your account. Check Google connections to remove any remaining permission.',
@@ -129,22 +131,24 @@ export function GmailAutomation({ user }: { user: User }) {
           </Button>
         </>
       ) : (
-        <>
-          <p>
-            Give FinBuddy ongoing read access to your mailbox. We check recent bills and UPI notices on our server,
-            even when the app is closed. The first scan covers 30 days.
-          </p>
-          <p>
-            We save paid receipts from supported senders and link matching payments. Check skipped messages and
-            attachments manually. We store an encrypted connection and financial entries, without archiving email
-            bodies.
-          </p>
-          {state?.clientId && (
-            <Button disabled={busy || !loaded} onClick={connect}>
-              Enable automatic import
-            </Button>
-          )}
-        </>
+        state?.clientId && (
+          <>
+            <p>
+              Give FinBuddy ongoing read access to your mailbox. We check recent bills and UPI notices on our
+              server, even when the app is closed. The first scan covers 30 days.
+            </p>
+            <p>
+              We save paid receipts from supported senders and link matching payments. Check skipped messages and
+              attachments manually. We store an encrypted connection and financial entries, without archiving email
+              bodies.
+            </p>
+            {state?.clientId && (
+              <Button disabled={busy || !loaded} onClick={connect}>
+                Enable automatic import
+              </Button>
+            )}
+          </>
+        )
       )}
       {busy && <p role="status">Checking Gmail…</p>}
       {note && <p role="status">{note}</p>}

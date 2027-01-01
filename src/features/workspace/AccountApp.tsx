@@ -62,6 +62,25 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   const currentMonth = today.slice(0, 7);
   const selectedMonth = page === 'home' ? homeMonth ?? currentMonth : currentMonth;
   const { range: selectedRange, throughDate, income: selectedIncome, spentPaise, bills, monthLabel } = monthlyCheckIn(selectedMonth, today, data.expenses, household.data);
+  const [repayments, setRepayments] = useState<Map<string, number>>(new Map());
+  useEffect(() => {
+    if (page !== 'home' || !user.emailVerified || !household.data.income.length) return;
+    const controller = new AbortController();
+    type Share = { direction: string; state: string; incomeId?: string; share: number };
+    void profileRequest<Share[]>(user, '/inbox/splits', { signal: controller.signal })
+      .then(rows => {
+        const matched = new Map<string, number>();
+        for (const row of rows) {
+          if (row.direction === 'sent' && row.state === 'settled' && row.incomeId)
+            matched.set(row.incomeId, Math.round(row.share * 100));
+        }
+        setRepayments(matched);
+      })
+      .catch(() => { if (!controller.signal.aborted) setRepayments(new Map()); });
+    return () => controller.abort();
+  }, [page, user, household.data.income]);
+  const repaymentsPaise = selectedIncome.reduce((sum, entry) =>
+    repayments.get(entry.id) === entry.amountPaise ? sum + entry.amountPaise : sum, 0);
   const householdPage = page === 'finvision' || page === 'home' || page === 'bills' || page === 'savings';
   const expenseDependentPage = page !== 'savings' && page !== 'ai-chat' && page !== 'explorer' && page !== 'settings';
 
@@ -94,7 +113,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
               {page === 'home' && <MoneyHome
                 monthLabel={monthLabel}
                 currentMonth={selectedMonth === currentMonth} today={throughDate}
-                income={selectedIncome} spentPaise={spentPaise} bills={bills} holdings={household.data.holdings}
+                income={selectedIncome} spentPaise={spentPaise} repaymentsPaise={repaymentsPaise} bills={bills} holdings={household.data.holdings}
                 onMonthChange={(direction) => {
                   const next = shiftMonth(selectedMonth, direction);
                   setHomeMonth(next >= currentMonth ? null : next);
