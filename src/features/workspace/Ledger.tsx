@@ -9,6 +9,7 @@ import { formatCurrency, formatDate, type Category, type Expense, type Person } 
 import { localDate, monthRange, periodExpenses, shiftMonth, totalAmount } from '@/lib/finance-period';
 
 interface LedgerProps {
+  inbox?: React.ReactNode;
   expenses: Expense[];
   categories: Category[];
   people: Pick<Person, 'id' | 'name'>[];
@@ -28,7 +29,7 @@ interface Filters {
 
 const defaults: Filters = { category: '', person: '', sort: 'date' };
 
-export function Ledger({ expenses, categories, people, range, onRangeChange, onEdit, onDelete, onAdd, onReceipt }: LedgerProps) {
+export function Ledger({ expenses, categories, people, range, onRangeChange, onEdit, onDelete, onAdd, onReceipt, inbox }: LedgerProps) {
   const [calendar, setCalendar] = useState(false);
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState<Filters>(defaults);
@@ -93,6 +94,7 @@ export function Ledger({ expenses, categories, people, range, onRangeChange, onE
           <Button variant="ghost" size="icon" aria-label="Next month" onClick={() => changeRange(monthRange(shiftMonth(month, 1)))}><ChevronRight size={20} /></Button>
         </div> : <div className="m3-period-label"><CalendarDays size={17} /><span>{periodLabel}</span><Button variant="ghost" size="sm" onClick={() => changeRange(monthRange(localDate().slice(0, 7)))}>This month</Button></div>)}
       </header>
+      {inbox}
       <div role="group" className="spend-switch" aria-label="Expense view">
         <button type="button" aria-pressed={!calendar} onClick={() => setCalendar(false)}><ReceiptText size={18}/>List</button>
         <button type="button" aria-pressed={calendar} onClick={() => setCalendar(true)}><CalendarDays size={18}/>Calendar</button>

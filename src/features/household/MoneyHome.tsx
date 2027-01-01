@@ -13,6 +13,7 @@ interface MoneyHomeProps {
   today: string;
   income: Income[];
   spentPaise: number;
+  repaymentsPaise?: number;
   bills: BillOccurrence[];
   holdings: Holding[];
   onMonthChange: (direction: -1 | 1) => void;
@@ -30,7 +31,7 @@ function dueLabel(dueDate: string, today: string) {
   return (dueDate < today ? 'Overdue · ' : 'Due ') + formatDate(dueDate);
 }
 
-export function MoneyHome({ monthLabel, currentMonth, today, income, spentPaise, bills, holdings, onMonthChange, onEdit, profile, showIncome = true, onExpenses, onBills, onSavings, onPlanner }: MoneyHomeProps) {
+export function MoneyHome({ monthLabel, currentMonth, today, income, spentPaise, repaymentsPaise = 0, bills, holdings, onMonthChange, onEdit, profile, showIncome = true, onExpenses, onBills, onSavings, onPlanner }: MoneyHomeProps) {
   const { earned, billsPaise, left } = monthlyCash(income, spentPaise, bills);
   const fullSummary = showIncome && Boolean(onExpenses && onBills);
   const due = bills.filter(({ expense }) => !expense);
@@ -67,6 +68,7 @@ export function MoneyHome({ monthLabel, currentMonth, today, income, spentPaise,
         <div className="money-metrics">
           <span className="money-metrics-title">How it adds up</span>
           {showIncome && <div><span>Income received</span><strong>{money(earned)}</strong></div>}
+          {repaymentsPaise > 0 && <div><span>Spent after repayments</span><strong>{money(spentPaise - repaymentsPaise)}</strong></div>}
           {onExpenses && <button type="button" aria-label={profile ? 'View expenses' : undefined} onClick={onExpenses}><span>Expenses logged</span><strong>{money(spentPaise)}</strong><ChevronRight size={16} /></button>}
           {onBills && <button type="button" onClick={onBills}><span>{onExpenses ? 'Bills still due' : 'Scheduled bills'}</span><strong>{onExpenses ? money(billsPaise) : bills.length}</strong><ChevronRight size={16} /></button>}
         </div>

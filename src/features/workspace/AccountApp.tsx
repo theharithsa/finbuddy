@@ -15,6 +15,8 @@ import { deleteOwnedReceipt, logOut } from '@/lib/firebase';
 import { getAllCategories, getAllPeople, type Expense } from '@/lib/types';
 import { LoginPage } from '@/features/account/LoginPage';
 import { Ledger } from '@/features/workspace/Ledger';
+import { profileRequest } from '../profiles/client';
+import { ExpenseInbox } from '@/features/expenses/ExpenseInbox';
 import { Overview } from '@/features/workspace/Overview';
 import { localDate, monthRange, shiftMonth } from '@/lib/finance-period';
 import { useHouseholdData } from '@/hooks/useHouseholdData';
@@ -60,6 +62,25 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   const currentMonth = today.slice(0, 7);
   const selectedMonth = page === 'home' ? homeMonth ?? currentMonth : currentMonth;
   const { range: selectedRange, throughDate, income: selectedIncome, spentPaise, bills, monthLabel } = monthlyCheckIn(selectedMonth, today, data.expenses, household.data);
+  const [repayments, setRepayments] = useState<Map<string, number>>(new Map());
+  useEffect(() => {
+    if (page !== 'home' || !user.emailVerified || !household.data.income.length) return;
+    const controller = new AbortController();
+    type Share = { direction: string; state: string; incomeId?: string; share: number };
+    void profileRequest<Share[]>(user, '/inbox/splits', { signal: controller.signal })
+      .then(rows => {
+        const matched = new Map<string, number>();
+        for (const row of rows) {
+          if (row.direction === 'sent' && row.state === 'settled' && row.incomeId)
+            matched.set(row.incomeId, Math.round(row.share * 100));
+        }
+        setRepayments(matched);
+      })
+      .catch(() => { if (!controller.signal.aborted) setRepayments(new Map()); });
+    return () => controller.abort();
+  }, [page, user, household.data.income]);
+  const repaymentsPaise = selectedIncome.reduce((sum, entry) =>
+    repayments.get(entry.id) === entry.amountPaise ? sum + entry.amountPaise : sum, 0);
   const householdPage = page === 'finvision' || page === 'home' || page === 'bills' || page === 'savings';
   const expenseDependentPage = page !== 'savings' && page !== 'ai-chat' && page !== 'explorer' && page !== 'settings';
 
@@ -92,7 +113,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
               {page === 'home' && <MoneyHome
                 monthLabel={monthLabel}
                 currentMonth={selectedMonth === currentMonth} today={throughDate}
-                income={selectedIncome} spentPaise={spentPaise} bills={bills} holdings={household.data.holdings}
+                income={selectedIncome} spentPaise={spentPaise} repaymentsPaise={repaymentsPaise} bills={bills} holdings={household.data.holdings}
                 onMonthChange={(direction) => {
                   const next = shiftMonth(selectedMonth, direction);
                   setHomeMonth(next >= currentMonth ? null : next);
@@ -106,7 +127,8 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
                 left={selectedIncome.length ? monthlyCash(selectedIncome, spentPaise, bills).left : null} onIncome={() => setEntryEditor({kind:'income'})} />}
               {page === 'settings' && <SettingsPage user={user} />}
               {page === 'dashboard' && <Overview expenses={data.expenses} budgets={data.budgets} categories={categories} month={month} onMonthChange={setMonth} onOpenLedger={() => { setRange(monthRange(month)); navigate('expenses'); }} onOpenBudgets={() => navigate('budgets')} onAddExpense={() => setAdding(true)} />}
-              {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)} />}
+              {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)}
+                inbox={<ExpenseInbox key={user.uid} user={user} income={household.data.income} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
               {page === 'budgets' && <BudgetManager budgets={data.budgets} expenses={data.expenses} onAddBudget={data.addBudget} onDeleteBudget={data.deleteBudget} onUpdateBudget={data.updateBudget} customCategories={data.customCategories} budgetTemplates={data.budgetTemplates} publicBudgetTemplates={data.publicBudgetTemplates} onAdoptBudgetTemplate={data.adoptBudgetTemplate} onAddBudgetTemplate={data.addBudgetTemplate} onUpdateBudgetTemplate={data.updateBudgetTemplate} onDeleteBudgetTemplate={data.deleteBudgetTemplate} />}
               {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onUpdateTemplate={data.updateTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
               {page === 'categories' && <CategoryManager customCategories={data.customCategories} publicCategories={data.publicCategories} onAddCategory={data.addCustomCategory} onUpdateCategory={data.updateCustomCategory} onDeleteCategory={data.deleteCustomCategory} onAdoptCategory={data.adoptCategory} />}
@@ -130,6 +152,14 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
 
 function AppContent() {
   const { user, loading, redirectError } = useAuth();
+  useEffect(() => {
+    if (!user?.emailVerified || loading) return;
+    const controller = new AbortController();
+    void profileRequest<{count:number}>(user, '/inbox/claim', {method:'POST', payload:{}, signal:controller.signal})
+      .then(({count}) => { if (count) toast.success(count+' shared expenses added. Review them in Expenses → Friends & Splits.'); })
+      .catch(() => { if (!controller.signal.aborted) toast.error('Could not check shared expenses. Open Friends & Splits to retry.'); });
+    return () => controller.abort();
+  }, [user,loading]);
   useEffect(() => {
     if (loading) return;
     const url = new URL(location.href);

@@ -3,9 +3,14 @@ name: service-web
 description: Maintain FinBuddy's React workspace, account and demo entrypoints, and Firebase Hosting artifact.
 ---
 
-
 # FinBuddy web
-Before promoting a homepage, confirm the current main commit is an ancestor of preprod. If branch history needs a sync PR, repeat hosted verification and acceptance on the resulting commit even when the site files match.
+
+Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.
+
+Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Skip browser telemetry on private guest routes and show net spending only for matching income IDs.
+
+Wait for the final promotion check before deciding a branch sync is necessary. If branch history needs a sync PR, repeat hosted verification and acceptance on the resulting commit even when the site files match.
+
 
 For site/index.html, refresh site/media/web-*.jpg in a clean browser using /app?demo=1 and /finvision?demo=1. Capture Home, Expenses, Calendar, Savings and the FinVision dashboard at 1200 × 820 (1.5×) and 390 × 730 (2×). Review for sample-only data. Keep the home preview available without scripts and check the pinned Android landscape and phone assets after any source change.
 

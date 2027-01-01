@@ -5,6 +5,11 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
+Keep settlement and claim independent. Late signup creates share-{id} once on the original date and preserves the linked householdIncome record. Test under both emulator policies.
+
+Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit.
+
+
 The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed.
 
 When updating the shared Android pin for the public website, verify the sync and SMS code digests separately from HTML and CSS. Keep the tour examples local to the page and verify no Firestore or Storage policy changes.

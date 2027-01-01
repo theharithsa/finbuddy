@@ -5,6 +5,11 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Test both sequences for #305. Settle before a 31-day delay and settle an overdue split after its link expires. Verify the verified guest sees one historical expense with zero due on repeated sign-in.
+
+Run the mail parser and emulator checks for duplicate imports, revoked grants, unknown senders, delayed signup and concurrent settlement. Prove offline sync separately with a Google test account.
+
+
 Run tests/browser/public-site.spec.ts and motion.spec.ts after homepage changes. Use arrow keys through all four gallery options. Verify the mobile source at 620 px and below, 125% text, tour playback, demo and FinVision routes. Include the Android suite when editing shared styles.
 
 Check the root npm audit including dev dependencies. The jsdom test environment uses ws, so review its locked version separately from the Android API pin. Run tests/browser/android-tour.spec.ts after changing the Android site pin. Decode every inline screenshot and bring all three reports forward with the keyboard. Check enlarged text and the static motion path.

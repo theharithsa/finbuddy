@@ -5,6 +5,11 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 # FinBuddy REST API
 
+Use the same 30-day limit for guest lookup and link sharing. A verified claim must retain the settlement state, payment date and offline flag even after expiry.
+
+Verify Google scheduler identity and audience separately from Firebase sessions. Test private guest codes, verified address claims, idempotent bank credits and transactional SMS reconciliation. See docs/expense-inbox.md.
+
+
 For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently.
 
 A visual Android tour revision updates the shared source lock. Compare all api/ file digests to the preceding lock independently of the full API artifact hash, which includes the lock itself.

@@ -1,5 +1,10 @@
 # API continuation
 
+[Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Use the same 30-day limit for guest lookup and link sharing. A verified claim must retain the settlement state, payment date and offline flag even after expiry.
+
+[#304 and #305](../../docs/expense-inbox.md) Verify Google scheduler identity and audience separately from Firebase sessions. Test private guest codes, verified address claims, idempotent bank credits and transactional SMS reconciliation. See docs/expense-inbox.md. Verify live Google grants and background processing before rollout.
+
+
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently. Check the merged revision against the deployed build before claiming publication.
 
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes the pinned website HTML and CSS. No Android API source, test, SMS permission or policy change is expected. Check the digests before promotion.

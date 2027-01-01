@@ -5,6 +5,9 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Keep the public guide, privacy disclosure and docs/expense-inbox.md aligned with background Gmail processing, guest visibility and gross versus net spending.
+
+
 Use the signed-out sample household for website captures. Verify each caption against its image, including the forecast date. Keep the recorded tour and its chapter transcript together. Check the Android, household guide, settings and API destinations on both website builds.
 
 Keep the Android landing page visual. Check the Google Play badge and web handoff, preserve #join and #features, and keep instructions in the help centre or expandable answers.

@@ -1,0 +1,99 @@
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.expense-inbox {
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.expense-inbox form,
+.expense-inbox label {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.expense-inbox label {
+  font-weight: 550;
+  gap: 0.25rem;
+}
+.expense-inbox :is(input, select, .bill-subject) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  padding: 0.6rem;
+  color: inherit;
+  background: var(--m3-surface);
+}
+.expense-inbox .bill-subject {
+  text-align: left;
+  cursor: pointer;
+}
+.expense-inbox p {
+  line-height: 1.5;
+  font-size: 0.94rem;
+}
+.expense-inbox article {
+  border-bottom: 1px solid currentColor;
+  padding-block: 1rem;
+}
+.expense-inbox article button {
+  margin: 0.65rem 0.5rem 0 0;
+}
+.expense-inbox a {
+  text-decoration: underline;
+}
+
+.split-totals,
+.sync-card,
+.guest-sheet {
+  background: var(--m3-surface-low);
+  color: var(--m3-on-surface);
+  border-radius: 20px;
+  padding: 1rem;
+  display: grid;
+  gap: 0.6rem;
+}
+.split-totals {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.split-totals strong {
+  display: block;
+  font-size: 1.25rem;
+}
+.sync-card h3 {
+  font-weight: 650;
+}
+.guest-sheet {
+  width: min(28rem, calc(100% - 2rem));
+  margin: 10svh auto;
+  padding: 1.5rem;
+  gap: 1.2rem;
+  overflow-wrap: anywhere;
+}
+.guest-sheet h1 {
+  font-size: 2.4rem;
+  font-weight: 650;
+}
+.guest-pay {
+  background: var(--m3-primary);
+  color: var(--m3-on-primary);
+  text-align: center;
+  border-radius: 24px;
+  padding: 0.8rem;
+}
+.expense-inbox article a {
+  display: inline-block;
+  margin-right: 0.7rem;
+}
+
+.expense-inbox article form {
+  margin-top: 1rem;
+}
+.expense-inbox article p {
+  margin-block: 0.35rem;
+}

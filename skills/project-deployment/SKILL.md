@@ -5,6 +5,8 @@ description: Prepare or verify FinBuddy Hosting, Firebase rules and Functions re
 
 # FinBuddy deployment
 
+Provision isolated Gmail OAuth clients, Secret Manager grants and OIDC scheduler identities per docs/expense-inbox.md. Validate revocation and synthetic offline delivery before activation.
+
 Read [shared-project targets and cutover](../../docs/firebase-consolidation.md) and the [release plan](../../docs/release-plan.md) and the affected service continuation. Verify the target, authorized action, checked Git revision, and rollback source before any provider change.
 
 - Follow the [release controls](../../docs/release-controls.md): implementation PR → protected `preprod` → isolated deployment/acceptance → promotion PR → protected `main`. Both branches retain zero required independent reviewers. Verify the owner receipt for the exact source/run/attempt before production.

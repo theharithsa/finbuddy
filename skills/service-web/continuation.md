@@ -1,6 +1,11 @@
 # FinBuddy web continuation
 
-For #302 and #306 the previous production merge commit was missing from preprod history. Compare site files against #303 and use the fresh preprod receipt after syncing main.
+[Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.
+
+[#304 and #305](../../docs/expense-inbox.md) Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Verify live Google grants and background processing before rollout.
+
+
+#306 promoted the tested #303 source at 0568d459. The #307 skill-only sync landed on preprod afterwards and was outside that production release. Wait for final checks before acting on an interim behind status.
 
 [Web homepage #302](https://github.com/theharithsa/finbuddy/issues/302) uses separate desktop and phone demo captures. Switching views is local to the page. Test the two build targets, gallery selection, monthly breakdown, sign-in, Android and the captioned tour. Verify the deployed revision before announcing publication.
 
