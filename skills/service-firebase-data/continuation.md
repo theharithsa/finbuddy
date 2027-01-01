@@ -1,5 +1,7 @@
 # Firebase data continuation
 
+[#304 and #305 review](../../docs/expense-inbox.md) Keep expenseSplits and creates journals server-only and scoped to the deployment namespace. Verify that accepting a split changes exactly two ledgers atomically and preserves the original total. Check retention and deletion before rollout. This is independent of the #303 homepage release.
+
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed. Check the merged revision against the deployed build before claiming publication.
 
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes only the HTML and CSS input digests in the Android lock. The sample balance and spending example read no household data. Keep the existing release checks for both policies and account boundaries.

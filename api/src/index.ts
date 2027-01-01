@@ -25,6 +25,7 @@ import { discardReceipt, prepareReceipt, receiptInput, type PreparedReceipt } fr
 import type { FinancialScope, SharedScope } from './financial-scope';
 import { planningDispatch } from './planning-routes';
 import { dispatchAndroidOperation, handlesAndroidOperation } from './android/routes';
+import { inbox } from './expense-inbox';
 
 const app = initializeApp();
 const db = getFirestore(app);
@@ -94,6 +95,10 @@ async function dispatch(operation: Operation, request: Request, response: Respon
     return jsonReply(response, 200, { status: 'ok' });
   }
   const token = bearer(request.get('Authorization'));
+  if (operation.id.startsWith('inbox-')) {
+    const session = await sessionUser(auth, token);
+    return jsonReply(response, 200, await inbox(db, auth, session, operation.id, operation.request ? requestBody(request) : undefined));
+  }
   if (handlesAndroidOperation(operation.id)) {
     const session = await sessionUser(auth, token);
     return jsonReply(response, 200, await dispatchAndroidOperation(operation.id, db, session, requestBody(request)));

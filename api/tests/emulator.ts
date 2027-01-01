@@ -9,6 +9,7 @@ import { tokenCreated, tokenInfo } from '../shared/developer';
 
 import { account, api, app, base, db, firestoreHost, mint, project } from './emulator-fixture';
 import './android/sms-emulator';
+import './inbox-emulator';
 
 test('shared profiles keep receipts, quotas and permissions isolated across accounts', async () => {
   const [a,b] = await Promise.all([account(undefined,true),account(undefined,true)]);

@@ -1,5 +1,7 @@
 # FinBuddy web continuation
 
+[#304 and #305 review](../../docs/expense-inbox.md) Keep Gmail access user initiated in Personal Expenses. Render subjects as text, fetch one selected message, and require review before linking an Android SMS debit or creating a separate purchase. Keep split consent in the recipient account. This is independent of the #303 homepage release.
+
 [Web homepage #302](https://github.com/theharithsa/finbuddy/issues/302) uses separate desktop and phone demo captures. Switching views is local to the page. Test the two build targets, gallery selection, monthly breakdown, sign-in, Android and the captioned tour. Verify the deployed revision before announcing publication.
 
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) Android PR #28 merged at 918bc45749c629bd51c15a7290436c05b26a968c with the reviewed source tree. The mobile landing page uses sample Android captures and day/night landscape layers. Confirm the pin includes all PNGs and both site files. Test the report selector, dinner switch, dining example and answers on Hosting and Pages. Check the merged revision against the deployed build before claiming publication.

@@ -5,6 +5,8 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 # FinBuddy REST API
 
+Use session-only inbox operations. Validate payment version, invitation UID and verified email before atomically dividing a payment. Replays must never add another expense. Keep bill imports idempotent per owner and message.
+
 For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently.
 
 A visual Android tour revision updates the shared source lock. Compare all api/ file digests to the preceding lock independently of the full API artifact hash, which includes the lock itself.

@@ -5,6 +5,8 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
+Keep expenseSplits and creates journals server-only and scoped to the deployment namespace. Verify that accepting a split changes exactly two ledgers atomically and preserves the original total. Check retention and deletion before rollout.
+
 The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed.
 
 When updating the shared Android pin for the public website, verify the sync and SMS code digests separately from HTML and CSS. Keep the tour examples local to the page and verify no Firestore or Storage policy changes.

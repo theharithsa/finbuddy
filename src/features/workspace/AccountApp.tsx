@@ -15,6 +15,7 @@ import { deleteOwnedReceipt, logOut } from '@/lib/firebase';
 import { getAllCategories, getAllPeople, type Expense } from '@/lib/types';
 import { LoginPage } from '@/features/account/LoginPage';
 import { Ledger } from '@/features/workspace/Ledger';
+import { ExpenseInbox } from '@/features/expenses/ExpenseInbox';
 import { Overview } from '@/features/workspace/Overview';
 import { localDate, monthRange, shiftMonth } from '@/lib/finance-period';
 import { useHouseholdData } from '@/hooks/useHouseholdData';
@@ -106,7 +107,8 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
                 left={selectedIncome.length ? monthlyCash(selectedIncome, spentPaise, bills).left : null} onIncome={() => setEntryEditor({kind:'income'})} />}
               {page === 'settings' && <SettingsPage user={user} />}
               {page === 'dashboard' && <Overview expenses={data.expenses} budgets={data.budgets} categories={categories} month={month} onMonthChange={setMonth} onOpenLedger={() => { setRange(monthRange(month)); navigate('expenses'); }} onOpenBudgets={() => navigate('budgets')} onAddExpense={() => setAdding(true)} />}
-              {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)} />}
+              {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)}
+                inbox={<ExpenseInbox key={user.uid} user={user} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
               {page === 'budgets' && <BudgetManager budgets={data.budgets} expenses={data.expenses} onAddBudget={data.addBudget} onDeleteBudget={data.deleteBudget} onUpdateBudget={data.updateBudget} customCategories={data.customCategories} budgetTemplates={data.budgetTemplates} publicBudgetTemplates={data.publicBudgetTemplates} onAdoptBudgetTemplate={data.adoptBudgetTemplate} onAddBudgetTemplate={data.addBudgetTemplate} onUpdateBudgetTemplate={data.updateBudgetTemplate} onDeleteBudgetTemplate={data.deleteBudgetTemplate} />}
               {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onUpdateTemplate={data.updateTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
               {page === 'categories' && <CategoryManager customCategories={data.customCategories} publicCategories={data.publicCategories} onAddCategory={data.addCustomCategory} onUpdateCategory={data.updateCustomCategory} onDeleteCategory={data.deleteCustomCategory} onAdoptCategory={data.adoptCategory} />}

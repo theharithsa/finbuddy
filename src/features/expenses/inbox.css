@@ -1,0 +1,49 @@
+.inbox-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+.expense-inbox {
+  max-height: 88dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.expense-inbox form,
+.expense-inbox label {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+.expense-inbox label {
+  font-weight: 550;
+  gap: 0.25rem;
+}
+.expense-inbox :is(input, select, .bill-subject) {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  padding: 0.6rem;
+  color: inherit;
+  background: var(--background);
+}
+.expense-inbox .bill-subject {
+  text-align: left;
+  cursor: pointer;
+}
+.expense-inbox p {
+  line-height: 1.5;
+  font-size: 0.94rem;
+}
+.expense-inbox article {
+  border-bottom: 1px solid currentColor;
+  padding-block: 0.7rem;
+}
+.expense-inbox article button {
+  margin: 0.5rem 0.5rem 0 0;
+}
+.expense-inbox a {
+  text-decoration: underline;
+}

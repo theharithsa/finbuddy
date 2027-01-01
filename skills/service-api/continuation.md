@@ -1,5 +1,7 @@
 # API continuation
 
+[#304 and #305 review](../../docs/expense-inbox.md) Use session-only inbox operations. Validate payment version, invitation UID and verified email before atomically dividing a payment. Replays must never add another expense. Keep bill imports idempotent per owner and message. This is independent of the #303 homepage release.
+
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently. Check the merged revision against the deployed build before claiming publication.
 
 [Android tour #296](https://github.com/theharithsa/finbuddy/issues/296) changes the pinned website HTML and CSS. No Android API source, test, SMS permission or policy change is expected. Check the digests before promotion.

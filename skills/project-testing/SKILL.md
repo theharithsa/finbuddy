@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+Exercise Gmail grant denial, message selection, ambiguous SMS matches and re-import. Verify split refusal, third-party denial, stale payment rejection and concurrent acceptance with synthetic accounts.
+
 Run tests/browser/public-site.spec.ts and motion.spec.ts after homepage changes. Use arrow keys through all four gallery options. Verify the mobile source at 620 px and below, 125% text, tour playback, demo and FinVision routes. Include the Android suite when editing shared styles.
 
 Check the root npm audit including dev dependencies. The jsdom test environment uses ws, so review its locked version separately from the Android API pin. Run tests/browser/android-tour.spec.ts after changing the Android site pin. Decode every inline screenshot and bring all three reports forward with the keyboard. Check enlarged text and the static motion path.
