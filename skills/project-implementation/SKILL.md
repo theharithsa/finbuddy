@@ -5,7 +5,8 @@ description: Implement FinBuddy features or fixes through the issue-linked App L
 
 # FinBuddy implementation
 
-For Gmail and split changes follow docs/expense-inbox.md. Keep raw mail and OAuth grants out of storage and telemetry. Require recipient consent before posting shared costs.
+Preserve the original debit. Reconcile a UPI repayment exactly once through household income and import the recipient share on verified sign-in. Follow docs/expense-inbox.md.
+
 
 Include the affected SKILL.md and service continuation with each implementation or dependency PR. Follow the [update checklist](../README.md) and review all owners when paths overlap.
 

@@ -1,6 +1,7 @@
 # FinBuddy web continuation
 
-[#304 and #305 review](../../docs/expense-inbox.md) Keep Gmail access user initiated in Personal Expenses. Render subjects as text, fetch one selected message, and require review before linking an Android SMS debit or creating a separate purchase. Keep split consent in the recipient account. This is independent of the #303 homepage release.
+[#304 and #305](../../docs/expense-inbox.md) Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Verify live Google grants and background processing before rollout.
+
 
 #306 promoted the tested #303 source at 0568d459. The #307 skill-only sync landed on preprod afterwards and was outside that production release. Wait for final checks before acting on an interim behind status.
 

@@ -130,6 +130,15 @@
           "note": "Check whether an expense is linked to a bill before deleting it. Deleting a linked expense can make the bill show as due again."
         },
         {
+          "id": "mail-and-splits",
+          "title": "Import a receipt or share a payment",
+          "paragraphs": [
+            "In Personal → Expenses, choose Import from Gmail. Use manual review for a single bill, or enable automatic import where available. Check the last batch, compare uncertain matches with your bank SMS and use Link for a debit already recorded. Disconnect to stop background checks.",
+            "Choose Friends & Splits, select your ₹1,000 payment, check your friend’s email and save their ₹500 share. Use Email payment link to send a private link. Your friend can pay directly without joining. On web sign-in with that verified email their share appears in Expenses.",
+            "Look for the ₹500 income credit. If it did not match automatically, choose Record repayment and link the existing credit, or confirm new income once after checking your bank. Your ₹1,000 debit less the repayment leaves ₹500 spent. Opening a link alone never settles a split."
+          ]
+        },
+        {
           "id": "pay-a-bill-without-counting-it-twice",
           "title": "Pay a bill without counting it twice",
           "steps": [
@@ -1060,7 +1069,10 @@
           "title": "Find the purchases behind a busy day",
           "summary": "Switch from List to Calendar in Expenses. Compare daily totals, select a date to see each purchase and review the longest stretch without recorded expenses in that month.",
           "links": [
-            ["Explore a month of spending", "product.html#spending-calendar"]
+            [
+              "Explore a month of spending",
+              "product.html#spending-calendar"
+            ]
           ]
         },
         {
@@ -1069,8 +1081,14 @@
           "title": "Use the same expense tools in every profile",
           "summary": "Household and Business now have the Personal monthly check-in, spending insights and expense libraries. Integrations can look up their profile, see its permissions and save payment apps.",
           "links": [
-            ["Switch and share profiles", "product.html#create-and-share-a-profile"],
-            ["Try the profile API", "settings.html#copy-or-revoke-a-token"]
+            [
+              "Switch and share profiles",
+              "product.html#create-and-share-a-profile"
+            ],
+            [
+              "Try the profile API",
+              "settings.html#copy-or-revoke-a-token"
+            ]
           ]
         },
         {
@@ -1079,8 +1097,14 @@
           "title": "Share a household or business profile",
           "summary": "Choose your photo to create a Household or Business profile with its own colour. Invite someone to view or edit selected tools while your Personal records stay private. When a bill has no clear payment date, choose the date before saving the expense.",
           "links": [
-            ["Create and share a profile", "product.html#create-and-share-a-profile"],
-            ["Scan and review an expense", "product.html#log-your-first-expense"]
+            [
+              "Create and share a profile",
+              "product.html#create-and-share-a-profile"
+            ],
+            [
+              "Scan and review an expense",
+              "product.html#log-your-first-expense"
+            ]
           ]
         },
         {
@@ -1088,7 +1112,12 @@
           "status": "Expenses · December 2026",
           "title": "Put a scanned expense in the right month",
           "summary": "Scan written or numeric payment dates. Choose a date when your bill has none, and keep any corrections you type during scanning.",
-          "links": [["Scan and review an expense", "product.html#log-your-first-expense"]]
+          "links": [
+            [
+              "Scan and review an expense",
+              "product.html#log-your-first-expense"
+            ]
+          ]
         },
         {
           "version": "3.6.2",
@@ -1096,7 +1125,10 @@
           "title": "Scan the amount you actually paid",
           "summary": "On delivery orders with a coupon, FinBuddy reads the final Paid row. It can also match a printed total to a separate price column. You can keep typing while the bill is read and choose the detected amount if you want to use it.",
           "links": [
-            ["Scan and review an expense", "product.html#log-your-first-expense"]
+            [
+              "Scan and review an expense",
+              "product.html#log-your-first-expense"
+            ]
           ]
         },
         {
@@ -1105,7 +1137,10 @@
           "title": "A new receipt picker",
           "summary": "Tap the receipt row on your phone or drop a bill onto it on your computer. Check the photo thumbnail or PDF filename and use Change file to pick a different bill.",
           "links": [
-            ["Choose or replace a receipt", "product.html#manage-expenses-and-receipts"]
+            [
+              "Choose or replace a receipt",
+              "product.html#manage-expenses-and-receipts"
+            ]
           ]
         },
         {
@@ -1114,8 +1149,14 @@
           "title": "Read a bill and remember your payment apps",
           "summary": "Choose a photo or PDF in Add expense, check the suggested total, date, category and shop, then save. Add a new payment app in the same form. You can try scanning in the demo without uploading a receipt.",
           "links": [
-            ["Scan your first bill", "product.html#log-your-first-expense"],
-            ["How FinBuddy handles receipts", "privacy-policy.html#what-we-use"]
+            [
+              "Scan your first bill",
+              "product.html#log-your-first-expense"
+            ],
+            [
+              "How FinBuddy handles receipts",
+              "privacy-policy.html#what-we-use"
+            ]
           ]
         },
         {
@@ -1681,6 +1722,26 @@
           ]
         },
         {
+          "id": "gmail-and-friends",
+          "title": "Gmail and shared payments",
+          "paragraphs": [
+            "Opening the Gmail import panel may load Google’s sign-in library. Manual import uses read-only access to show recent matching subjects and read the message you choose in your browser. Automatic import requires separate permission for ongoing read-only mailbox access. When enabled, FinBuddy processes matching message text on its server to identify paid purchases and UPI credits, classify expenses and avoid duplicates.",
+            "We store an encrypted Google refresh credential for ongoing access, scan progress, financial entries and hashed message or payment identifiers. FinBuddy does not archive email bodies or use Gmail data for advertising or training general AI models. Disconnect in Expenses to stop sync and remove the stored credential. You can also revoke access in Google connections. Saved entries and matching records remain until removed through account data management.",
+            "Sharing stores both addresses, amounts, note, payment date, status and optional UPI identifiers. We hold the share for the verified invited email and add it to that account on web sign-in. The recipient sees the payer email and split details. A private guest link reveals the note, amount, date and optional payee address to anyone with the link until settlement, cancellation or 30 days. Only share it privately. Opening a payment app sends the transfer details to that app.",
+            "For an unexpected share, open Friends & Splits and remove it. Contact the maintainer for guest data or deletion requests. A payment recorded independently by another person may remain in their own ledger."
+          ],
+          "links": [
+            [
+              "Google connections",
+              "https://myaccount.google.com/connections"
+            ],
+            [
+              "Google API Services User Data Policy",
+              "https://developers.google.com/terms/api-services-user-data-policy"
+            ]
+          ]
+        },
+        {
           "id": "service-providers",
           "title": "Where information goes",
           "paragraphs": [
@@ -1934,9 +1995,18 @@
             "The web shortcut opens the workspace. A connection is needed for sign-in, saving and syncing records. After an interruption, reopen the ledger to check whether a save arrived before trying again."
           ],
           "links": [
-            ["Get FinBuddy on Google Play", "https://play.google.com/store/apps/details?id=app.myfinbuddy.android"],
-            ["Use FinBuddy on the web", "https://finbuddy-2025.web.app/signin"],
-            ["Explore FinBuddy for Android", "../android/"]
+            [
+              "Get FinBuddy on Google Play",
+              "https://play.google.com/store/apps/details?id=app.myfinbuddy.android"
+            ],
+            [
+              "Use FinBuddy on the web",
+              "https://finbuddy-2025.web.app/signin"
+            ],
+            [
+              "Explore FinBuddy for Android",
+              "../android/"
+            ]
           ]
         }
       ]

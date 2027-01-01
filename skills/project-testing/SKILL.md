@@ -5,7 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
-Exercise Gmail grant denial, message selection, ambiguous SMS matches and re-import. Verify split refusal, third-party denial, stale payment rejection and concurrent acceptance with synthetic accounts.
+Run the mail parser and emulator checks for duplicate imports, revoked grants, unknown senders, delayed signup and concurrent settlement. Prove offline sync separately with a Google test account.
+
 
 Run tests/browser/public-site.spec.ts and motion.spec.ts after homepage changes. Use arrow keys through all four gallery options. Verify the mobile source at 620 px and below, 125% text, tour playback, demo and FinVision routes. Include the Android suite when editing shared styles.
 

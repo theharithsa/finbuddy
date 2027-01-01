@@ -5,7 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
-Keep docs/expense-inbox.md aligned with consent, matching, settlement and release limits. Verify privacy disclosures and deletion handling before announcing availability.
+Keep the public guide, privacy disclosure and docs/expense-inbox.md aligned with background Gmail processing, guest visibility and gross versus net spending.
+
 
 Use the signed-out sample household for website captures. Verify each caption against its image, including the forecast date. Keep the recorded tour and its chapter transcript together. Check the Android, household guide, settings and API destinations on both website builds.
 

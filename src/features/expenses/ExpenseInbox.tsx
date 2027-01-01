@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { GmailAutomation } from './GmailAutomation';
+import { Splits } from './Splits';
 import { billCandidates } from './bill-candidates';
 import type { User } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
@@ -9,23 +11,13 @@ import { suggestReceipt } from './receipt-suggestions';
 import type { GmailBill } from './gmail-bills';
 import './inbox.css';
 
+const describe = (e: Expense) => e.date.slice(0, 10) + ' · ' + e.description + ' · ' + formatCurrency(e.amount);
 interface Props {
   user: User;
   expenses: Expense[];
   categories: string[];
+  income?: { id: string; date: string; amountPaise: number; name: string }[];
 }
-type Split = {
-  id: string;
-  label: string;
-  total: number;
-  share: number;
-  other: string;
-  date: string;
-  direction: 'sent' | 'received';
-  state: 'pending' | 'accepted' | 'declined' | 'cancelled' | 'settled';
-};
-const describe = (e: Expense) => e.date.slice(0, 10) + ' · ' + e.description + ' · ' + formatCurrency(e.amount);
-
 export function ExpenseInbox(props: Props) {
   const [panel, setPanel] = useState<'gmail' | 'split'>();
   return (
@@ -34,7 +26,7 @@ export function ExpenseInbox(props: Props) {
         Import from Gmail
       </Button>
       <Button variant="outline" onClick={() => setPanel('split')}>
-        Split expenses
+        Friends & Splits
       </Button>
       <Dialog
         open={!!panel}
@@ -43,13 +35,13 @@ export function ExpenseInbox(props: Props) {
         }}
       >
         {panel && (
-          <DialogContent className="expense-inbox" data-dt-mask>
+          <DialogContent className="expense-inbox" data-dt-mask="true">
             <DialogHeader>
-              <DialogTitle>{panel === 'gmail' ? 'Bills from Gmail' : 'Split expenses'}</DialogTitle>
+              <DialogTitle>{panel === 'gmail' ? 'Bills from Gmail' : 'Friends & Splits'}</DialogTitle>
               <DialogDescription>
                 {panel === 'gmail'
                   ? 'Choose a bill, then check for an existing SMS payment.'
-                  : 'Choose a saved payment or respond to an invitation.'}
+                  : 'Keep the full payment and track each friend’s share.'}
               </DialogDescription>
             </DialogHeader>
             {panel === 'gmail' ? <Bills {...props} /> : <Splits {...props} />}
@@ -143,6 +135,7 @@ function Bills({ user, expenses, categories }: Props) {
   }
   return (
     <>
+      {!draft && !messages && <GmailAutomation user={user} />}
       {!messages && !draft && (
         <>
           <p>
@@ -150,14 +143,14 @@ function Bills({ user, expenses, categories }: Props) {
             30 days and reads only the bill you select. Review the suggested details before saving.
           </p>
           <p>
-            Closing this window ends the session. Remove access in{' '}
+            Closing this window ends manual browsing. Automatic import runs until disconnected. Remove access in{' '}
             <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">
               Google connections
             </a>
             .
           </p>
           <Button disabled={busy} onClick={connect}>
-            Connect Gmail
+            Choose bills manually
           </Button>
         </>
       )}
@@ -231,156 +224,6 @@ function Bills({ user, expenses, categories }: Props) {
         </form>
       )}
       <p role="status">{busy ? 'Working…' : notice}</p>
-    </>
-  );
-}
-
-function Splits({ user, expenses }: Props) {
-  const [rows, setRows] = useState<Split[]>([]);
-  const [selected, setSelected] = useState('');
-  const [share, setShare] = useState('');
-  const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
-  const source = expenses.find((e) => e.id === selected);
-  useEffect(() => {
-    const abort = new AbortController();
-    void profileRequest<Split[]>(user, '/inbox/splits', { signal: abort.signal })
-      .then(setRows)
-      .catch((e) => {
-        if (!abort.signal.aborted)
-          setNotice(e instanceof ProfileError ? e.message : 'Could not open your requests.');
-      });
-    return () => abort.abort();
-  }, [user]);
-  async function send(path: string, payload: unknown) {
-    if (busy) return;
-    setBusy(true);
-    setNotice('');
-    try {
-      await profileRequest(user, '/inbox/' + path, { method: 'POST', payload });
-      setSelected('');
-      setShare('');
-      setNotice(
-        path === 'splits'
-          ? 'Request saved. If this address has a verified account, your friend can respond in Expenses → Split expenses.'
-          : 'Request updated.',
-      );
-      setRows(await profileRequest<Split[]>(user, '/inbox/splits'));
-    } catch (e) {
-      setNotice(e instanceof ProfileError ? e.message : 'Reopen splits to check the latest status.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <>
-      {rows.map((row) => {
-        const sent = row.direction === 'sent';
-        const actions =
-          row.state === 'pending'
-            ? sent
-              ? ['cancel']
-              : ['accept', 'decline']
-            : sent && row.state === 'accepted'
-              ? ['settle']
-              : [];
-        return (
-          <article key={row.id}>
-            <strong>
-              {row.label} · {formatCurrency(row.share)}
-            </strong>
-            <p>
-              {row.date} · {sent ? 'To' : 'From'} {row.other} · {row.state}
-            </p>
-            <p>
-              Original payment {formatCurrency(row.total)}.{' '}
-              {row.state === 'accepted'
-                ? sent
-                  ? 'They owe you this share.'
-                  : 'You owe this share.'
-                : !sent && row.state === 'pending'
-                  ? 'Accept to add your share to expenses. No money moves.'
-                  : ''}
-            </p>
-            {actions.map((action) => (
-              <Button
-                key={action}
-                disabled={busy}
-                variant="outline"
-                onClick={() => send('decision', { id: row.id, action })}
-              >
-                {action === 'settle' ? 'Mark repaid' : action[0].toUpperCase() + action.slice(1)}
-              </Button>
-            ))}
-          </article>
-        );
-      })}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!source) return;
-          const values = new FormData(e.currentTarget);
-          void send('splits', {
-            expenseId: source.id,
-            total: source.amount,
-            share: Number(share),
-            email: values.get('email'),
-            label: values.get('label'),
-          });
-        }}
-      >
-        <label>
-          Split a saved expense
-          <select
-            required
-            value={selected}
-            onChange={(e) => {
-              const pick = expenses.find((x) => x.id === e.target.value);
-              setSelected(e.target.value);
-              setShare(pick ? (Math.floor(Math.round(pick.amount * 100) / 2) / 100).toFixed(2) : '');
-            }}
-          >
-            <option value="">Choose a payment</option>
-            {expenses
-              .filter((e) => !e.billPaymentKey)
-              .map((e) => (
-                <option key={e.id} value={e.id}>
-                  {describe(e)}
-                </option>
-              ))}
-          </select>
-        </label>
-        {source && (
-          <>
-            <label>
-              Friend’s verified FinBuddy email
-              <input type="email" required name="email" />
-            </label>
-            <label>
-              Shared note
-              <input required name="label" maxLength={80} placeholder="Dinner" />
-            </label>
-            <label>
-              Friend’s share (₹)
-              <input
-                required
-                min="0.01"
-                step="0.01"
-                max={((Math.round(source.amount * 100) - 1) / 100).toFixed(2)}
-                type="number"
-                value={share}
-                onChange={(e) => setShare(e.target.value)}
-              />
-            </label>
-            <p>
-              After acceptance, your share is {formatCurrency(Math.max(0, source.amount - Number(share)))}. Your
-              friend sees your email, the payment date, note and both amounts.
-            </p>
-            <Button disabled={busy}>Send split request</Button>
-          </>
-        )}
-      </form>
-      <p role="status">{notice}</p>
     </>
   );
 }

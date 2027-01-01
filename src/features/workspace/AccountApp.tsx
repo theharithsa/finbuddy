@@ -15,6 +15,7 @@ import { deleteOwnedReceipt, logOut } from '@/lib/firebase';
 import { getAllCategories, getAllPeople, type Expense } from '@/lib/types';
 import { LoginPage } from '@/features/account/LoginPage';
 import { Ledger } from '@/features/workspace/Ledger';
+import { profileRequest } from '../profiles/client';
 import { ExpenseInbox } from '@/features/expenses/ExpenseInbox';
 import { Overview } from '@/features/workspace/Overview';
 import { localDate, monthRange, shiftMonth } from '@/lib/finance-period';
@@ -108,7 +109,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
               {page === 'settings' && <SettingsPage user={user} />}
               {page === 'dashboard' && <Overview expenses={data.expenses} budgets={data.budgets} categories={categories} month={month} onMonthChange={setMonth} onOpenLedger={() => { setRange(monthRange(month)); navigate('expenses'); }} onOpenBudgets={() => navigate('budgets')} onAddExpense={() => setAdding(true)} />}
               {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)}
-                inbox={<ExpenseInbox key={user.uid} user={user} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
+                inbox={<ExpenseInbox key={user.uid} user={user} income={household.data.income} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
               {page === 'budgets' && <BudgetManager budgets={data.budgets} expenses={data.expenses} onAddBudget={data.addBudget} onDeleteBudget={data.deleteBudget} onUpdateBudget={data.updateBudget} customCategories={data.customCategories} budgetTemplates={data.budgetTemplates} publicBudgetTemplates={data.publicBudgetTemplates} onAdoptBudgetTemplate={data.adoptBudgetTemplate} onAddBudgetTemplate={data.addBudgetTemplate} onUpdateBudgetTemplate={data.updateBudgetTemplate} onDeleteBudgetTemplate={data.deleteBudgetTemplate} />}
               {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onUpdateTemplate={data.updateTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
               {page === 'categories' && <CategoryManager customCategories={data.customCategories} publicCategories={data.publicCategories} onAddCategory={data.addCustomCategory} onUpdateCategory={data.updateCustomCategory} onDeleteCategory={data.deleteCustomCategory} onAdoptCategory={data.adoptCategory} />}
@@ -132,6 +133,14 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
 
 function AppContent() {
   const { user, loading, redirectError } = useAuth();
+  useEffect(() => {
+    if (!user?.emailVerified || loading) return;
+    const controller = new AbortController();
+    void profileRequest<{count:number}>(user, '/inbox/claim', {method:'POST', payload:{}, signal:controller.signal})
+      .then(({count}) => { if (count) toast.success(count+' shared expenses added. Review them in Expenses → Friends & Splits.'); })
+      .catch(() => { if (!controller.signal.aborted) toast.error('Could not check shared expenses. Open Friends & Splits to retry.'); });
+    return () => controller.abort();
+  }, [user,loading]);
   useEffect(() => {
     if (loading) return;
     const url = new URL(location.href);

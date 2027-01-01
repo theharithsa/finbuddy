@@ -1,6 +1,7 @@
 # API continuation
 
-[#304 and #305 review](../../docs/expense-inbox.md) Use session-only inbox operations. Validate payment version, invitation UID and verified email before atomically dividing a payment. Replays must never add another expense. Keep bill imports idempotent per owner and message. This is independent of the #303 homepage release.
+[#304 and #305](../../docs/expense-inbox.md) Verify Google scheduler identity and audience separately from Firebase sessions. Test private guest codes, verified address claims, idempotent bank credits and transactional SMS reconciliation. See docs/expense-inbox.md. Verify live Google grants and background processing before rollout.
+
 
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently. Check the merged revision against the deployed build before claiming publication.
 

@@ -1,6 +1,7 @@
 # Firebase data continuation
 
-[#304 and #305 review](../../docs/expense-inbox.md) Keep expenseSplits and creates journals server-only and scoped to the deployment namespace. Verify that accepting a split changes exactly two ledgers atomically and preserves the original total. Check retention and deletion before rollout. This is independent of the #303 homepage release.
+[#304 and #305](../../docs/expense-inbox.md) Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit. Verify live Google grants and background processing before rollout.
+
 
 [Android landing page](https://github.com/theharithsa/finbuddy/issues/299) The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed. Check the merged revision against the deployed build before claiming publication.
 

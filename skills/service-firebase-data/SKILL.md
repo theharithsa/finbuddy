@@ -5,7 +5,8 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
-Keep expenseSplits and creates journals server-only and scoped to the deployment namespace. Verify that accepting a split changes exactly two ledgers atomically and preserves the original total. Check retention and deletion before rollout.
+Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit.
+
 
 The changing landscape, bank alert example and report gallery are local previews. Verify only public sample captures are copied and no receipt, profile, SMS or account request is needed.
 

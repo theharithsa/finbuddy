@@ -5,7 +5,8 @@ description: Design FinBuddy journeys, Material 3 screens, and financial data co
 
 # FinBuddy design
 
-Use the Personal Expenses dialogs for one reviewed Gmail bill or one invited friend. Make separate purchases explicit and show the post-acceptance amounts before sending.
+Show owed amounts separately from posted income in Friends & Splits. Keep guest payment links read-only and clearly distinguish manual and automatic Gmail consent.
+
 
 On the web homepage, keep the demo and tour next to the headline. Check the Home, Expenses, Calendar and Savings switcher at small sizes. Use compact buttons with visible focus, 44 px targets and enough space for enlarged labels.
 

@@ -5,6 +5,8 @@ description: Review FinBuddy cloud cost, provider usage, quotas and budget contr
 
 # FinBuddy FinOps
 
+Monitor due account backlog, per-minute scheduler calls, Gmail reads and Firestore reconciliation cost. Current limits are four accounts and eight messages per account per tick.
+
 Use the [cost inventory](references/cost-inventory.md) and the [service catalog](../catalog.json). Verify the project, provider account scope, period and currency before interpreting a number. Owner for the FinBuddy repository and operating decisions is `theharithsa`. Confirm the current billing and alert owners with the provider.
 
 1. Open a project-filtered billing report or an existing approved export. Compare like periods and record usage, gross/net cost, credits, and known delays separately. Attribute a change to a feature only after correlating the SKU and service usage with the release and measured workload.

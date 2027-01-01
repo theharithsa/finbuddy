@@ -1,27 +1,33 @@
-# Bills and shared expenses
+# Gmail and Friends & Splits
 
-Review build for issues [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). These controls appear in **Personal → Expenses** after sign-in. They are absent from demo and shared profiles.
+Review build for [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). Open Personal → Expenses. Shared profiles and demo ledgers do not opt into these features.
 
-## Link a receipt from Gmail
+## Import automatically
 
-1. Choose **Import from Gmail → Connect Gmail**. Select the same Google account you use for FinBuddy. Google requests read access to the mailbox. FinBuddy searches up to ten recent matching messages from the last 30 days by subject. There is no scheduled sync.
-2. Choose a subject. The browser reads the selected message and checks its first supported PDF or attached photo (5 MB maximum), otherwise the email text. Correct the paid amount, date, description and category.
-3. If the bank SMS already recorded the debit, choose that payment. An unambiguous Android SMS match on merchant, amount and date is suggested. If the description differs, compare the other payments of that amount. Only choose a separate purchase if money actually left twice.
-4. Save. Linking preserves the existing record. Reopening the same message uses its previous link. If the linked record was deleted, review Expenses before entering a replacement manually.
+Choose Import from Gmail → Enable automatic import. Use your verified Google account. Approve ongoing read access only if you want background processing. Check now runs one batch. Disconnect stops future batches and deletes the stored grant. Remove FinBuddy in [Google connections](https://myaccount.google.com/connections) to confirm revocation. This does not erase saved entries.
 
-Close the dialog to discard the list. To withdraw permission, remove the app from [Google connections](https://myaccount.google.com/connections). Revocation does not delete expenses. The browser sends reviewed expense fields and a per-account hash of the Gmail message ID to FinBuddy. The API stores the hash-derived link in a private journal. It does not archive the message or attachment. Use manual entry if Google declines access.
+The first search covers 30 days. Each batch considers up to eight receipt, order, invoice, payment or UPI messages. The server reads text or HTML, checks Gmail authentication results and extracts the final paid INR amount, date, merchant and suggested category using the shared receipt classifier and your recent expenses. Automatic import supports selected merchants including Swiggy, Zomato, Blinkit and Amazon India. Unpaid bills, refunds, unknown senders, missing dates, ambiguous amounts and attachments alone do not trigger an automatic charge.
 
-## Share a dinner payment
+Choose bills manually to inspect one of ten recent bills, including a PDF or attached image up to 5 MB. Check skipped messages in Gmail if they are outside the picker. Link an existing SMS or manual expense when the payment is the same. Only choose a separate purchase if you paid twice. The server remembers the message per account. It links a single matching date, amount and merchant, and holds ambiguous matches for review. A later SMS can replace an untouched automatic entry when there is one exact merchant match and no split. This follow-up checks the latest 30 watched entries within 31 days. Payments with different dates or descriptions may still require reconciliation.
 
-1. Record the full ₹1,000 once. Choose **Split expenses**, select the payment, enter your friend’s verified FinBuddy email, a note and their ₹500 share. The note, date, your email and both amounts are visible to them. Check the address before sending.
-2. Ask them to open **Expenses → Split expenses** in their account. Invitations are in-app only. A pending request does not confirm whether an account exists. If the address was wrong or your friend signed up later, cancel and send a new request.
-3. Acceptance reduces your expense to ₹500 and adds ₹500 to theirs under Other in one transaction. Declining or cancelling leaves both accounts unchanged. If the original changes first, cancel and review it again.
-4. When your friend pays you back, mark it received. This changes the status only. No money moves through FinBuddy.
+## Share dinner with Rahul
 
-One friend per payment. Recurring bill payments are excluded. After acceptance, edits to either expense are independent. The split retains the agreed total and both shares.
+1. Save the ₹1,000 debit. Choose Friends & Splits, the payment, Rahul’s email and a short note. The initial share is half. Check the address before saving. You can also enter your UPI ID for payment and his for bank email matching.
+2. Save the split. The account keeps the ₹1,000 debit. Your personal share is ₹500, and Rahul owes ₹500. Use Email payment link to open your mail app and send it, or copy the link. Anyone with the link can see the amount, date, note and optional payment address for up to 30 days. Keep the link private.
+3. Rahul can verify your UPI ID, open his payment app and pay without a FinBuddy account. Opening a link never confirms payment. On web sign-in with the verified invited email, even after payment, his personal account imports his ₹500 share once. Review unexpected entries under Friends & Splits and choose Remove from my expenses. A payer cannot cancel a share after it is posted to another ledger.
+4. A supported bank email with a unique UPI reference, matching sender VPA, date, amount and exactly one open request can automatically add repayment income. Otherwise choose Record repayment, check your bank and link an existing credit or confirm new income. No bank balance or transfer is initiated by FinBuddy. ₹1,000 paid less ₹500 received leaves ₹500 spent. The overview includes the ₹500 credit in income once. Rahul’s settlement does not add a second expense.
 
-## Release checks
+One friend per payment. Recurring bill payments and incoming shares cannot be split again. Repayments are recorded on the credit date. The original expense stays in its purchase month. Changing a payment before settlement requires review.
 
-All four /api/v1/inbox operations require a Firebase session. Split actions also require verified email. The API binds a pending invitation to the existing account UID and address, limits invitations to 20 per sender per UTC day and keeps contact details in the environment-specific expenseSplits collection. Keep direct client access denied. Exercise repeated bill imports, two simultaneous acceptances, changed payments and third-party rejection with synthetic accounts.
+## Operations and release
 
-Before public rollout, confirm Gmail API enablement, OAuth consent and [restricted scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes), review retention, account erasure and privacy disclosures for both features, and verify telemetry excludes email content and credentials. Test grant, revocation and a synthetic receipt with approved test accounts. Do not use personal mail or real friend data for QA.
+All personal inbox operations require Firebase sessions. Share claims require a current verified address, with UID binding on first claim or invitation to an existing verified account. Only the guest payment lookup accepts a private code without sign-in. Restrict Firestore access to server-only expenseSplits, gmailSync and creates journals under each environment. No raw email or refresh token belongs in logs or analytics. Test with synthetic accounts. Review privacy, account erasure and Google Limited Use obligations before public rollout.
+
+For each environment separately, use the following Google Cloud setup in finbuddy-2025.
+
+1. Enable Gmail API, Secret Manager and Cloud Scheduler. Register a Google web OAuth client with the exact authorized JavaScript origin https://preprod.myfinbuddy.app or https://myfinbuddy.app. Use dedicated test identities until [restricted Gmail scope review](https://developers.google.com/workspace/gmail/api/auth/scopes) is complete. The popup authorization code exchange uses the same origin. Verify offline access, revocation and reconnect.
+2. Store a JSON object with clientId, clientSecret and key (a fresh 32-byte random AES key encoded as 64 lowercase hexadecimal characters) in Secret Manager as finbuddy-gmail-preprod or finbuddy-gmail-prod. Give only the corresponding FinBuddy API runtime access to its secret. Never commit credentials. Grants use authenticated encryption bound to the account and namespace. Reconnect accounts before retiring the key.
+3. Create the dedicated Cloud Scheduler identity finbuddy-gmail-ENV@finbuddy-2025.iam.gserviceaccount.com with ENV set to preprod or prod. Send an authenticated POST every minute directly to the environment’s deployed HTTPS function URL with /api/v1/internal/gmail appended. Use the matching custom origin plus /api/v1/internal/gmail as the OIDC audience. The handler checks the Google signature, audience and verified service account. Do not pass a shared token in the URL. Verify foreign callers receive 403.
+4. Observe a synthetic receipt with the browser closed. Up to four due accounts run per invocation. Completed scans become due in 15 minutes. A one-minute lease prevents overlapping jobs. Retry temporarily unavailable accounts after 30 minutes. Monitor backlog, Firebase reads and Gmail quota before scaling. Pause the scheduler for rollback and disconnect test grants.
+
+Run the web suite, API tests and both emulator policies. Verify concurrent imports, SMS-first and Gmail-first delivery, unmatched credits, stale payment edits, private link expiry, rejection, duplicate login, repayment before signup and disconnect during processing.

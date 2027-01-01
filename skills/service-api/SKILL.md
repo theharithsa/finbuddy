@@ -5,7 +5,8 @@ description: Maintain FinBuddy's owner-scoped REST API, personal API tokens, Swa
 
 # FinBuddy REST API
 
-Use session-only inbox operations. Validate payment version, invitation UID and verified email before atomically dividing a payment. Replays must never add another expense. Keep bill imports idempotent per owner and message.
+Verify Google scheduler identity and audience separately from Firebase sessions. Test private guest codes, verified address claims, idempotent bank credits and transactional SMS reconciliation. See docs/expense-inbox.md.
+
 
 For a screenshot-only Android integration, compare every existing API digest including tests against the previous pin. Allow only reviewed public images and landing files to change. Verify both sync groups independently.
 

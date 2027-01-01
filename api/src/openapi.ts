@@ -6,6 +6,7 @@ import type { ProfileTool } from '../shared/profiles';
 import { profileOperations } from './profile-operations';
 import { planningOperations } from './planning-routes';
 import { androidOperations } from './android/routes';
+import { gmailOperations } from './gmail-sync';
 import { inboxOperations } from './expense-inbox';
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
@@ -38,7 +39,7 @@ function crud(name: string, entry: (typeof resources)[keyof typeof resources]): 
 export const operations: Operation[] = [
   ...planningOperations,
   ...androidOperations,
-  ...inboxOperations,
+  ...inboxOperations, ...gmailOperations,
   { id: 'health', method: 'GET', path: '/health', tag: 'Service', summary: 'Check API availability', access: 'public', response: z.object({ status: z.literal('ok') }) },
   { id: 'profile', method: 'GET', path: '/profile', tag: 'Account', summary: 'Get the current account', access: 'read', response: profileOutput },
   { id: 'catalog', method: 'GET', path: '/catalog', tag: 'Account', summary: 'Get built-in and saved categories, expense apps and people', access: 'read', response: catalogOutput },
