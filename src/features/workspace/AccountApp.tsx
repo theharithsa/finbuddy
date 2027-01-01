@@ -16,6 +16,7 @@ import { getAllCategories, getAllPeople, type Expense } from '@/lib/types';
 import { LoginPage } from '@/features/account/LoginPage';
 import { Ledger } from '@/features/workspace/Ledger';
 import { profileRequest } from '../profiles/client';
+import { Splits } from '@/features/expenses/Splits';
 import { ExpenseInbox } from '@/features/expenses/ExpenseInbox';
 import { Overview } from '@/features/workspace/Overview';
 import { localDate, monthRange, shiftMonth } from '@/lib/finance-period';
@@ -81,7 +82,7 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
   }, [page, user, household.data.income]);
   const repaymentsPaise = selectedIncome.reduce((sum, entry) =>
     repayments.get(entry.id) === entry.amountPaise ? sum + entry.amountPaise : sum, 0);
-  const householdPage = page === 'finvision' || page === 'home' || page === 'bills' || page === 'savings';
+  const householdPage = page === 'splits' || page === 'finvision' || page === 'home' || page === 'bills' || page === 'savings';
   const expenseDependentPage = page !== 'savings' && page !== 'ai-chat' && page !== 'explorer' && page !== 'settings';
 
 
@@ -125,10 +126,11 @@ function Workspace({ user, profileMenu }: { user: User; profileMenu: ReactNode }
               {page === 'savings' && <SavingsPage onPlan={() => navigate('finvision')} holdings={household.data.holdings} onEdit={setEntryEditor} />}
               {page === 'finvision' && <PlannerPage user={user} holdings={household.data.holdings} month={currentMonth}
                 left={selectedIncome.length ? monthlyCash(selectedIncome, spentPaise, bills).left : null} onIncome={() => setEntryEditor({kind:'income'})} />}
+              {page === 'splits' && <Splits key={user.uid} user={user} income={household.data.income} expenses={data.expenses} />}
               {page === 'settings' && <SettingsPage user={user} />}
               {page === 'dashboard' && <Overview expenses={data.expenses} budgets={data.budgets} categories={categories} month={month} onMonthChange={setMonth} onOpenLedger={() => { setRange(monthRange(month)); navigate('expenses'); }} onOpenBudgets={() => navigate('budgets')} onAddExpense={() => setAdding(true)} />}
               {page === 'expenses' && <Ledger expenses={data.expenses} categories={categories} people={people} range={range} onRangeChange={setRange} onEdit={setEditing} onDelete={setDeleting} onAdd={() => setAdding(true)}
-                inbox={<ExpenseInbox key={user.uid} user={user} income={household.data.income} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
+                inbox={<ExpenseInbox key={user.uid} user={user} onSplits={() => navigate('splits')} expenses={data.expenses} categories={categories.map(c => c.name)} />} />}
               {page === 'budgets' && <BudgetManager budgets={data.budgets} expenses={data.expenses} onAddBudget={data.addBudget} onDeleteBudget={data.deleteBudget} onUpdateBudget={data.updateBudget} customCategories={data.customCategories} budgetTemplates={data.budgetTemplates} publicBudgetTemplates={data.publicBudgetTemplates} onAdoptBudgetTemplate={data.adoptBudgetTemplate} onAddBudgetTemplate={data.addBudgetTemplate} onUpdateBudgetTemplate={data.updateBudgetTemplate} onDeleteBudgetTemplate={data.deleteBudgetTemplate} />}
               {page === 'templates' && <RecurringTemplates userTemplates={data.templates} onAddExpense={addExpense} onAddTemplate={data.addTemplate} onUpdateTemplate={data.updateTemplate} onDeleteTemplate={data.deleteTemplate} customCategories={data.customCategories} customPeople={data.customPeople} publicPeople={data.publicPeople} />}
               {page === 'categories' && <CategoryManager customCategories={data.customCategories} publicCategories={data.publicCategories} onAddCategory={data.addCustomCategory} onUpdateCategory={data.updateCustomCategory} onDeleteCategory={data.deleteCustomCategory} onAdoptCategory={data.adoptCategory} />}
@@ -156,7 +158,7 @@ function AppContent() {
     if (!user?.emailVerified || loading) return;
     const controller = new AbortController();
     void profileRequest<{count:number}>(user, '/inbox/claim', {method:'POST', payload:{}, signal:controller.signal})
-      .then(({count}) => { if (count) toast.success(count+' shared expenses added. Review them in Expenses → Friends & Splits.'); })
+      .then(({count}) => { if (count) toast.success(count+' shared expenses added. Review them in Friends & Splits.'); })
       .catch(() => { if (!controller.signal.aborted) toast.error('Could not check shared expenses. Open Friends & Splits to retry.'); });
     return () => controller.abort();
   }, [user,loading]);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { GmailAutomation } from './GmailAutomation';
-import { Splits } from './Splits';
+
 import { billCandidates } from './bill-candidates';
 import type { User } from 'firebase/auth';
 import { Button } from '@/components/ui/button';
@@ -11,21 +11,22 @@ import { suggestReceipt } from './receipt-suggestions';
 import type { GmailBill } from './gmail-bills';
 import './inbox.css';
 
-const describe = (e: Expense) => e.date.slice(0, 10) + ' · ' + e.description + ' · ' + formatCurrency(e.amount);
+const describe = (e: Expense) =>
+  e.date.slice(0, 10) + ' · ' + e.description + ' · ' + formatCurrency(e.amount);
 interface Props {
   user: User;
   expenses: Expense[];
   categories: string[];
-  income?: { id: string; date: string; amountPaise: number; name: string }[];
+  onSplits: () => void;
 }
 export function ExpenseInbox(props: Props) {
-  const [panel, setPanel] = useState<'gmail' | 'split'>();
+  const [panel, setPanel] = useState<'gmail'>();
   return (
     <div className="inbox-actions">
       <Button variant="outline" onClick={() => setPanel('gmail')}>
         Import from Gmail
       </Button>
-      <Button variant="outline" onClick={() => setPanel('split')}>
+      <Button variant="outline" onClick={props.onSplits}>
         Friends & Splits
       </Button>
       <Dialog
@@ -35,16 +36,14 @@ export function ExpenseInbox(props: Props) {
         }}
       >
         {panel && (
-          <DialogContent className="expense-inbox" data-dt-mask="true">
+          <DialogContent className="expense-inbox mail-review" data-dt-mask="true">
             <DialogHeader>
-              <DialogTitle>{panel === 'gmail' ? 'Bills from Gmail' : 'Friends & Splits'}</DialogTitle>
+              <DialogTitle>Bills from Gmail</DialogTitle>
               <DialogDescription>
-                {panel === 'gmail'
-                  ? 'Link receipts to existing payments or add new expenses.'
-                  : 'Keep the full payment and track each friend’s share.'}
+                Review a receipt before you add it, or link a payment already in Expenses.
               </DialogDescription>
             </DialogHeader>
-            {panel === 'gmail' ? <Bills {...props} /> : <Splits {...props} />}
+            <Bills {...props} />
           </DialogContent>
         )}
       </Dialog>
@@ -56,6 +55,15 @@ function Bills({ user, expenses, categories }: Props) {
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
   const [messages, setMessages] = useState<GmailBill[]>();
+  const [more, setMore] = useState<Awaited<ReturnType<typeof import('./gmail-bills').gmailBills>>['more']>();
+  const [preview, setPreview] = useState<{
+    mail: GmailBill;
+    body: string;
+    text: string;
+    attachmentFailed?: boolean;
+    attachment: boolean;
+  }>();
+  const [filter, setFilter] = useState('');
   const [draft, setDraft] = useState<{
     key: string;
     amount: string;
@@ -65,6 +73,10 @@ function Bills({ user, expenses, categories }: Props) {
   }>();
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (preview) back.current?.focus();
+  }, [preview]);
   async function connect() {
     setBusy(true);
     setNotice('');
@@ -72,7 +84,9 @@ function Bills({ user, expenses, categories }: Props) {
       controller.current = new AbortController();
       const { gmailBills } = await import('./gmail-bills');
       controller.current.signal.throwIfAborted();
-      setMessages(await gmailBills(user, controller.current.signal));
+      const page = await gmailBills(user, controller.current.signal);
+      setMessages(page.items);
+      setMore(() => page.more);
     } catch {
       setNotice(
         'Could not open Gmail. Check that you chose the Google account linked to FinBuddy and granted read access.',
@@ -85,7 +99,7 @@ function Bills({ user, expenses, categories }: Props) {
     setBusy(true);
     setNotice('');
     try {
-      const { key, text } = await message.scan();
+      const { key, text, body, attachment, attachmentFailed } = await message.scan();
       const hint = suggestReceipt(text, categories, [], expenses);
       setDraft({
         key,
@@ -94,7 +108,7 @@ function Bills({ user, expenses, categories }: Props) {
         description: hint.description ?? '',
         category: hint.category ?? '',
       });
-      setMessages(undefined);
+      setPreview({ mail: message, text, body, attachment, attachmentFailed });
     } catch {
       setNotice('Could not read this bill. Try a different message with a PDF or image up to 5 MB.');
     } finally {
@@ -120,6 +134,7 @@ function Bills({ user, expenses, categories }: Props) {
         },
       });
       setDraft(undefined);
+      setPreview(undefined);
       setNotice(
         saved.result === 'linked'
           ? 'Bill linked. Your spending total is unchanged.'
@@ -135,95 +150,197 @@ function Bills({ user, expenses, categories }: Props) {
   }
   return (
     <>
-      {!draft && !messages && <GmailAutomation user={user} />}
-      {!messages && !draft && (
+      {!messages && (
         <>
+          <section className="manual-mail">
+            <strong>Review one bill at a time</strong>
+            <p>
+              Browse matching senders, dates and subjects from the past 60 days. Only the email you choose
+              opens here.
+            </p>
+            <Button disabled={busy} onClick={connect}>
+              Choose bills manually
+            </Button>
+          </section>
+          <GmailAutomation user={user} />
           <p>
-            Manual import checks up to ten matching subjects from the last 30 days and reads only the bill you
-            select. Review the suggested details before saving.
-          </p>
-          <p>
-            Closing this window ends manual browsing. Automatic import runs until disconnected. Remove access in{' '}
+            Closing ends manual browsing. Automatic import continues until disconnected. Manage access in{' '}
             <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">
               Google connections
             </a>
             .
           </p>
-          <Button disabled={busy} onClick={connect}>
-            Choose bills manually
-          </Button>
         </>
       )}
-      {messages?.length === 0 && <p>No recent bill subjects found.</p>}
-      {messages?.map((m) => (
-        <button className="bill-subject" key={m.id} disabled={busy} onClick={() => choose(m)}>
-          {m.title}
-        </button>
-      ))}
-      {draft && (
-        <form onSubmit={submit}>
+      {messages && !draft && (
+        <>
+          <button
+            className="mail-back"
+            onClick={() => {
+              controller.current?.abort();
+              setMessages(undefined);
+              setMore(undefined);
+              setFilter('');
+              setNotice('');
+            }}
+            disabled={busy}
+          >
+            ← Import options
+          </button>
           <label>
-            Paid amount (₹)
+            Last 60 days · {messages.length} loaded
             <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              required
-              value={draft.amount}
-              onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+              type="search"
+              placeholder="Filter loaded bills by sender or subject"
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
             />
           </label>
-          <label>
-            Payment date
-            <input
-              type="date"
-              required
-              value={draft.date}
-              onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-            />
-          </label>
-          <label>
-            Merchant or note
-            <input
-              value={draft.description}
-              maxLength={120}
-              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-            />
-          </label>
-          <label>
-            Category
-            <select
-              required
-              value={draft.category}
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+          {!messages.length && <p>No matching bills in the last 60 days.</p>}
+          {messages
+            .filter((m) => (m.sender + ' ' + m.title).toLowerCase().includes(filter.trim().toLowerCase()))
+            .map((m) => (
+              <button className="bill-subject" key={m.id} disabled={busy} onClick={() => choose(m)}>
+                <span className="share-line">
+                  <bdi>{m.sender}</bdi>
+                  <time>{m.date}</time>
+                </span>
+                <strong>{m.title}</strong>
+              </button>
+            ))}
+          {messages.length > 0 &&
+            !messages.some((m) =>
+              (m.sender + ' ' + m.title).toLowerCase().includes(filter.trim().toLowerCase()),
+            ) && <p>No match in loaded messages.</p>}
+          {more && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={async () => {
+                setBusy(true);
+                setNotice('');
+                try {
+                  const page = await more();
+                  setMessages([...messages, ...page.items]);
+                  setMore(() => page.more);
+                } catch {
+                  setNotice('Could not load older bills. Try again.');
+                } finally {
+                  setBusy(false);
+                }
+              }}
             >
-              <option value="">Choose category</option>
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
-          </label>
-          {matches.length > 0 && (
-            <label>
-              Already logged by SMS or manually?
-              <select key={draft.amount + draft.date + suggested} required name="match" defaultValue={suggested}>
-                <option value="">Check payments with the same amount</option>
-                {matches.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    Link {e.id.startsWith('android-sms-') ? 'SMS' : ''} · {describe(e)}
-                  </option>
-                ))}
-                <option value="new">Different purchase · create a new expense</option>
-              </select>
-            </label>
+              Load older bills
+            </Button>
           )}
-          <p>Linking keeps the existing expense. Only save bills you’ve paid.</p>
-          <Button disabled={busy} type="submit">
-            {matches.length ? 'Confirm selection' : 'Save paid expense'}
-          </Button>
-        </form>
+        </>
       )}
-      <p role="status">{busy ? 'Working…' : notice}</p>
+      {draft && preview && (
+        <>
+          <button
+            ref={back}
+            className="mail-back"
+            disabled={busy}
+            onClick={() => {
+              setDraft(undefined);
+              setPreview(undefined);
+              setNotice('');
+            }}
+          >
+            ← Back to bills
+          </button>
+          <div className="review-columns">
+            <section className="mail-paper">
+              <strong>{preview.mail.title}</strong>
+              <p>
+                <bdi>{preview.mail.sender}</bdi> · {preview.mail.date}
+              </p>
+              {preview.attachmentFailed && (
+                <p role="status">Attachment unavailable. Check the message text before saving.</p>
+              )}
+              <div tabIndex={0} className="mail-text">
+                {preview.body || (!preview.attachment && preview.text)}
+                {preview.attachment && (
+                  <>
+                    <h3>Attachment text</h3>
+                    {preview.text}
+                  </>
+                )}
+              </div>
+            </section>
+            <form onSubmit={submit}>
+              <h3>Check expense details</h3>
+              <label>
+                Paid amount (₹)
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  value={draft.amount}
+                  onChange={(e) => setDraft({ ...draft, amount: e.target.value })}
+                />
+              </label>
+              <label>
+                Payment date
+                <input
+                  type="date"
+                  required
+                  value={draft.date}
+                  onChange={(e) => setDraft({ ...draft, date: e.target.value })}
+                />
+              </label>
+              <label>
+                Merchant or note
+                <input
+                  value={draft.description}
+                  maxLength={120}
+                  onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                />
+              </label>
+              <label>
+                Category
+                <select
+                  required
+                  value={draft.category}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
+                >
+                  <option value="">Choose category</option>
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              {matches.length > 0 && (
+                <label>
+                  Already logged by SMS or manually?
+                  <select
+                    key={draft.amount + draft.date + suggested}
+                    required
+                    name="match"
+                    defaultValue={suggested}
+                  >
+                    <option value="">Check payments with the same amount</option>
+                    {matches.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        Link {e.id.startsWith('android-sms-') ? 'SMS' : ''} · {describe(e)}
+                      </option>
+                    ))}
+                    <option value="new">Different purchase · create a new expense</option>
+                  </select>
+                </label>
+              )}
+              <p>Linking keeps the existing expense. Only save bills you’ve paid.</p>
+              <Button disabled={busy} type="submit">
+                {matches.length ? 'Confirm selection' : 'Save paid expense'}
+              </Button>
+            </form>
+          </div>
+        </>
+      )}
+      <p role="status">
+        {busy ? (draft ? 'Saving…' : messages ? 'Reading Gmail…' : 'Opening Gmail…') : notice}
+      </p>
     </>
   );
 }

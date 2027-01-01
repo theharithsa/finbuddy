@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+[Group payments and Gmail review](../../docs/expense-inbox.md) Use Personal → More → Friends & Splits. Keep the Expenses shortcut pointing to the same page. Review each Gmail message as inert text, with a back action, sender, date and pagination through 60 days. Never send preview text with the expense.
+
 Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.
 
 Keep Gmail automatic permission separate from manual review. Check Friends & Splits, verified sign-in claims and /app#pay guest links. Show the gross payment and personal share separately. A UPI launch cannot confirm receipt. Skip browser telemetry on private guest routes and show net spending only for matching income IDs.

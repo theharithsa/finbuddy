@@ -1,5 +1,7 @@
 # API continuation
 
+[Group payments and Gmail review](../../docs/expense-inbox.md) Keep the single invite contract and atomic group requests on POST /inbox/splits. Allocate equal, percent or amount shares in paise. Count each recipient against quota. New automatic Gmail connections start 60 days back.
+
 [Offline settlement #305](../../docs/expense-inbox.md#if-rahul-pays-cash-and-signs-up-later) Use the same 30-day limit for guest lookup and link sharing. A verified claim must retain the settlement state, payment date and offline flag even after expiry.
 
 [#304 and #305](../../docs/expense-inbox.md) Verify Google scheduler identity and audience separately from Firebase sessions. Test private guest codes, verified address claims, idempotent bank credits and transactional SMS reconciliation. See docs/expense-inbox.md. Verify live Google grants and background processing before rollout.

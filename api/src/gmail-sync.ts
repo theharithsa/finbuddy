@@ -117,7 +117,10 @@ export async function scanBatch(
       ' {subject:receipt subject:invoice subject:bill subject:payment subject:credited subject:order subject:UPI}',
     ...(page ? { pageToken: page } : {}),
   });
-  const list = await gmail<{ messages?: { id: string }[]; nextPageToken?: string }>(access, 'messages?' + query);
+  const list = await gmail<{ messages?: { id: string }[]; nextPageToken?: string }>(
+    access,
+    'messages?' + query,
+  );
   const [catalog, previous] = await Promise.all([
     getExpenseCatalog(db, uid),
     ownerCollection(db, uid, 'expenses').orderBy('createdAt', 'desc').limit(80).get(),
@@ -194,7 +197,13 @@ async function sync(db: Firestore, auth: Auth, config: Config, ref: DocumentRefe
     });
   }
 }
-export async function gmailRequest(db: Firestore, auth: Auth, session: DecodedIdToken, id: string, body: unknown) {
+export async function gmailRequest(
+  db: Firestore,
+  auth: Auth,
+  session: DecodedIdToken,
+  id: string,
+  body: unknown,
+) {
   const ref = collection(db).doc(session.uid);
   if (id === 'gmail-disconnect') {
     const old = await db.runTransaction(async (tx) => {
@@ -216,11 +225,13 @@ export async function gmailRequest(db: Firestore, auth: Auth, session: DecodedId
       }
     return { enabled: false, attention: false, ...counters() };
   }
-  if (!session.email_verified || !session.email) throw new ApiError(403, 'unverified', 'Verify your email first.');
+  if (!session.email_verified || !session.email)
+    throw new ApiError(403, 'unverified', 'Verify your email first.');
   // An existing connection can always be disconnected, even during a secret outage.
   if (id === 'gmail-status') {
     const saved = await ref.get();
-    if (saved.exists) return status.parse({ ...counters(), attention: false, ...saved.data(), enabled: true });
+    if (saved.exists)
+      return status.parse({ ...counters(), attention: false, ...saved.data(), enabled: true });
   }
   const config = await configuration();
   if (id === 'gmail-connect') {
@@ -241,7 +252,7 @@ export async function gmailRequest(db: Firestore, auth: Auth, session: DecodedId
         encrypted: seal(ref.id, tokens.refresh_token, config.key),
         identity: digest(profile.emailAddress.toLowerCase()),
         version: randomBytes(16).toString('hex'),
-        from: Math.floor(now / 1000) - 30 * 86400,
+        from: Math.floor(now / 1000) - 60 * 86400,
         page: '',
         next: now,
         lease: 0,
