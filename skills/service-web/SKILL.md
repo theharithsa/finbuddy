@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+Wait for the final promotion check before deciding a branch sync is necessary. If branch history needs a sync PR, repeat hosted verification and acceptance on the resulting commit even when the site files match.
+
 Keep Gmail access user initiated in Personal Expenses. Render subjects as text, fetch one selected message, and require review before linking an Android SMS debit or creating a separate purchase. Keep split consent in the recipient account.
 
 For site/index.html, refresh site/media/web-*.jpg in a clean browser using /app?demo=1 and /finvision?demo=1. Capture Home, Expenses, Calendar, Savings and the FinVision dashboard at 1200 × 820 (1.5×) and 390 × 730 (2×). Review for sample-only data. Keep the home preview available without scripts and check the pinned Android landscape and phone assets after any source change.
