@@ -13,6 +13,9 @@ const storageHost = process.env.FIREBASE_STORAGE_EMULATOR_HOST;
 if (![firestoreHost, authHost, storageHost].every((host) => host && /^(127\.0\.0\.1|localhost):\d+$/.test(host))) {
   throw new Error('Run this suite only with the local FinBuddy emulators.');
 }
+// Direct server imports in inbox tests must use the same isolated demo namespace as the local HTTP handler.
+process.env.FUNCTIONS_EMULATOR = 'true';
+process.env.FINBUDDY_ENVIRONMENT = 'prod';
 const app = initializeApp({ projectId: project, storageBucket: `${project}.appspot.com` });
 const db = getFirestore(app);
 
