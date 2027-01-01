@@ -5,6 +5,8 @@ description: Select and run FinBuddy foundation, web, emulator, and callable che
 
 # FinBuddy testing
 
+[Release scope](../../docs/expense-inbox.md) Check the production Gmail boundary separately from preprod. Production must offer splits without Gmail consent and reject new Gmail grants.
+
 [Group payments and Gmail review](../../docs/expense-inbox.md) Check group percentage overflow, rounding to paise, independent repayments and concurrent invitations under both policies. Test manual Gmail pagination, inert preview and return without saving over a 60-day window.
 
 Test both sequences for #305. Settle before a 31-day delay and settle an overdue split after its link expires. Verify the verified guest sees one historical expense with zero due on repeated sign-in.

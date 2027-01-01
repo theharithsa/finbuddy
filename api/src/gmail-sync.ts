@@ -50,6 +50,9 @@ function unavailable() {
   );
 }
 async function configuration() {
+  if (environment !== 'preprod') {
+    throw new ApiError(503, 'gmail_unavailable', 'Gmail import is currently limited to pre-production.');
+  }
   if (!process.env.K_SERVICE || process.env.FUNCTIONS_EMULATOR) throw unavailable();
   try {
     const cred = await getApp().options.credential!.getAccessToken();
