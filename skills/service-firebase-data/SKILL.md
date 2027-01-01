@@ -5,6 +5,8 @@ description: Maintain FinBuddy Firebase Auth boundaries, Firestore records and i
 
 # FinBuddy Firebase data
 
+[Group payments and Gmail review](../../docs/expense-inbox.md) Track remaining invitations in the source lock (legacy default one). Cancel or decline only the individual share. A settled or active sibling keeps the payment locked. Expose source IDs only to the payer.
+
 Keep settlement and claim independent. Late signup creates share-{id} once on the original date and preserves the linked householdIncome record. Test under both emulator policies.
 
 Keep gmailSync grants, expenseSplits and matching journals server-only per namespace. Test both delivery orders, guest signup after settlement and one linked householdIncome credit. Never reduce the payer debit.

@@ -25,6 +25,7 @@ test('lists only subjects, scans the selected message and returns a stable accou
     expect(options.headers).toEqual({ Authorization: 'Bearer synthetic-test' });
     expect(url).toMatch(/^https:\/\/gmail\.googleapis\.com\//);
     expect(url).not.toContain('synthetic-test');
+    if (url.includes('maxResults')) expect(decodeURIComponent(url)).toContain('newer_than:60d');
     if (url.includes('maxResults=10')) return Response.json({ messages: [{ id: 'a' }, { id: 'b' }] });
     if (url.includes('format=metadata'))
       return Response.json({ payload: { headers: [{ name: 'Subject', value: 'Dinner' }] } });
@@ -37,7 +38,7 @@ test('lists only subjects, scans the selected message and returns a stable accou
     });
   });
   vi.stubGlobal('fetch', read);
-  const list = await gmailBills(user, signal);
+  const { items: list } = await gmailBills(user, signal);
   expect(scope).toHaveBeenCalledWith('https://www.googleapis.com/auth/gmail.readonly');
   expect(read).toHaveBeenCalledTimes(3);
   expect(list[1].title).toBe('Dinner');
@@ -45,7 +46,7 @@ test('lists only subjects, scans the selected message and returns a stable accou
   expect(result.text.trim()).toBe('Paid 500');
   expect(result.key).toMatch(/^[0-9a-f]{64}$/);
   expect((await list[1].scan()).key).toBe(result.key);
-  const another = await gmailBills({ ...user, uid: 'different' }, signal);
+  const { items: another } = await gmailBills({ ...user, uid: 'different' }, signal);
   expect((await another[1].scan()).key).not.toBe(result.key);
 });
 
@@ -58,6 +59,45 @@ test('empty search is distinct from a revoked grant', async () => {
       .mockResolvedValueOnce(Response.json({}))
       .mockResolvedValueOnce(new Response(null, { status: 403 })),
   );
-  expect(await gmailBills(user, signal)).toEqual([]);
+  expect(await gmailBills(user, signal)).toEqual({ items: [] });
   await expect(gmailBills(user, signal)).rejects.toThrow('Gmail unavailable');
+});
+
+test('older pages retain the 60-day filter and fetch only metadata until selection', async () => {
+  const read = vi.fn(async (url: string) => {
+    const params = new URL(url).searchParams;
+    if (params.has('q')) {
+      expect(params.get('q')).toContain('newer_than:60d');
+      return Response.json(
+        params.get('pageToken') === 'next+1'
+          ? { messages: [{ id: 'older' }] }
+          : { messages: [{ id: 'first' }], nextPageToken: 'next+1' },
+      );
+    }
+    if (params.get('format') === 'metadata')
+      return Response.json({
+        payload: {
+          headers: [
+            { name: 'From', value: 'Cafe' },
+            { name: 'Date', value: '2026-12-05T10:00:00Z' },
+          ],
+        },
+      });
+    return Response.json({
+      payload: {
+        parts: [
+          { mimeType: 'application/pdf', body: { size: 6000000 } },
+          { mimeType: 'text/plain', body: { data: btoa('Paid 500') } },
+        ],
+      },
+    });
+  });
+  vi.stubGlobal('fetch', read);
+  const first = await gmailBills(user, new AbortController().signal);
+  expect(read).toHaveBeenCalledTimes(2);
+  const older = await first.more!();
+  expect(read).toHaveBeenCalledTimes(4);
+  expect(older.more).toBeUndefined();
+  expect(older.items[0]).toMatchObject({ sender: 'Cafe', id: 'older' });
+  expect(await older.items[0].scan()).toMatchObject({ attachmentFailed: true, text: 'Paid 500' });
 });

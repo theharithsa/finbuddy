@@ -1,14 +1,14 @@
 # Gmail and Friends & Splits
 
-Review build for [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). Open Personal → Expenses. Shared profiles and demo ledgers do not opt into these features.
+Review build for [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). In Personal, open Expenses for Gmail or More → Friends & Splits for shared payments. Shared profiles and demo ledgers do not opt into these features.
 
 ## Import automatically
 
 Choose Import from Gmail → Enable automatic import. Use your verified Google account. Approve ongoing read access only if you want background processing. Check now runs one batch. Disconnect stops future batches and deletes the stored grant. Remove FinBuddy in [Google connections](https://myaccount.google.com/connections) to confirm revocation. This does not erase saved entries.
 
-The first search covers 30 days. Each batch considers up to eight receipt, order, invoice, payment or UPI messages. The server reads text or HTML, checks Gmail authentication results and extracts the final paid INR amount, date, merchant and suggested category using the shared receipt classifier and your recent expenses. Automatic import supports selected merchants including Swiggy, Zomato, Blinkit and Amazon India. Unpaid bills, refunds, unknown senders, missing dates, ambiguous amounts and attachments alone do not trigger an automatic charge.
+A new automatic connection checks the previous 60 days. Existing connections continue from their last checkpoint. Each batch considers up to eight receipt, order, invoice, payment or UPI messages. The server reads text or HTML, checks Gmail authentication results and extracts the final paid INR amount, date, merchant and suggested category using the shared receipt classifier and your recent expenses. Automatic import supports selected merchants including Swiggy, Zomato, Blinkit and Amazon India. Unpaid bills, refunds, unknown senders, missing dates, ambiguous amounts and attachments alone do not trigger an automatic charge.
 
-Choose bills manually to inspect one of ten recent bills, including a PDF or attached image up to 5 MB. Check skipped messages in Gmail if they are outside the picker. Link an existing SMS or manual expense when the payment is the same. Only choose a separate purchase if you paid twice. The server remembers the message per account. It links a single matching date, amount and merchant, and holds ambiguous matches for review. A later SMS can replace an untouched automatic entry when there is one exact merchant match and no split. This follow-up checks the latest 30 watched entries within 31 days. Payments with different dates or descriptions may still require reconciliation.
+Choose bills manually to browse the last 60 days. Use Load older bills for the next ten results. Filter loaded messages by sender or subject. Select a message to compare its plain text and extracted attachment text (PDF or supported image up to 5 MB) with the suggested amount, date, merchant and category. Back to bills discards the draft without saving. Link an existing SMS or manual expense when the payment is the same. Only choose a separate purchase if you paid twice. The server remembers the message per account. It links a single matching date, amount and merchant, and holds ambiguous matches for review. A later SMS can replace an untouched automatic entry when there is one exact merchant match and no split. This follow-up checks the latest 30 watched entries within 31 days. Payments with different dates or descriptions may still require reconciliation.
 
 ## Share dinner with Rahul
 
@@ -23,7 +23,13 @@ Open Friends & Splits → Record repayment. If you already entered the money as 
 
 After 30 days the guest link stops working. The payment history remains. Even if Rahul first signs in on day 31, his verified email imports one ₹500 expense dated on the original purchase day. The split shows the settlement date and ₹0 to pay. If you have yet to confirm the cash payment, you can still record it after the link expires. Expiration alone never marks a payment as received.
 
-One friend per payment. Recurring bill payments and incoming shares cannot be split again. Repayments are recorded on the credit date. The original expense stays in its purchase month. Changing a payment before settlement requires review.
+## Split a group payment
+
+In Personal → More → Friends & Splits select a saved payment, write a note and enter an email for each person using **Add friend**. Choose Equal, Percent or Amount. For a ₹1,000 dinner, enter 25% for Rahul and 30% for Asha. You keep 45% (₹450). Check the breakdown before choosing Save split. Each friend gets a separate link and sees only their own share and the payer’s details. After Rahul pays, net spending is ₹750. After both repay it is ₹450. Record each payment separately.
+
+The API still accepts a single email and share. For groups, POST to /api/v1/inbox/splits with expenseId, total, label, mode (equal, percent or amount) and friends (email, optional friendUpi and value for percentage or rupees). The server assigns any leftover paise by largest remainder. Everyone must retain at least one paise. The daily limit is 20 invitations including guests.
+
+ Recurring bill payments and incoming shares cannot be split again. Repayments are recorded on the credit date. The original expense stays in its purchase month. Changing a payment before settlement requires review.
 
 ## Operations and release
 

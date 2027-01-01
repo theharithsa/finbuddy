@@ -96,7 +96,11 @@ test('verified shares reconcile income once, even for a guest who joins after re
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: guestEmail, password: 'synthetic-account-only', returnSecureToken: true }),
+      body: JSON.stringify({
+        email: guestEmail,
+        password: 'synthetic-account-only',
+        returnSecureToken: true,
+      }),
     },
   );
   const token = (await refreshed.json()) as { idToken: string };
@@ -139,7 +143,13 @@ test('offline repayment stays settled when the verified guest joins after 31 day
     createdAt,
   });
   const send = (path: string, data: unknown) => api('/inbox/' + path, payer.idToken, 'POST', data);
-  const invite = await send('splits', { expenseId: payment.id, email, total: 1000, share: 500, label: 'Dinner' });
+  const invite = await send('splits', {
+    expenseId: payment.id,
+    email,
+    total: 1000,
+    share: 500,
+    label: 'Dinner',
+  });
   assert.equal(invite.status, 200);
   const { id } = (await invite.json()) as { id: string };
   const ref = db.collection('prod/data/expenseSplits').doc(id);
@@ -225,7 +235,9 @@ test('automatic imports match SMS in either order and never commit a stale grant
       id: 'fake-receipt',
       payload: {
         mimeType: 'text/plain',
-        headers: [{ name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=swiggy.com' }],
+        headers: [
+          { name: 'Authentication-Results', value: 'mx.google.com; dmarc=pass header.from=swiggy.com' },
+        ],
         body: { data: Buffer.from('Swiggy\nPaid ₹900.00\nDate: 12/11/2024').toString('base64url') },
       },
     });
@@ -236,4 +248,59 @@ test('automatic imports match SMS in either order and never commit a stale grant
   assert.equal((await ledger.get()).size, 3);
   assert.equal((await api('/inbox/gmail/disconnect', user.idToken, 'POST', {})).status, 200);
   assert.equal((await ref.get()).exists, false);
+});
+
+test('group shares stay private and retain the payment lock across independent decisions', async () => {
+  const [payer, first, second] = await Promise.all([
+    account(undefined, true),
+    account(undefined, true),
+    account(undefined, true),
+  ]);
+  const ledger = (uid: string) => db.collection('prod/data/users/' + uid + '/expenses');
+  const payment = await ledger(payer.localId).add({
+    amount: 1000,
+    date: '2024-01-01',
+    category: 'Food & Dining',
+    description: 'Lunch',
+    createdAt: new Date().toISOString(),
+  });
+  const invite = (a: number, b: number, email = second.email) =>
+    api('/inbox/splits', payer.idToken, 'POST', {
+      total: 1000,
+      label: 'Lunch',
+      expenseId: payment.id,
+      mode: 'percent',
+      friends: [
+        { email: first.email, value: a },
+        { email, value: b },
+      ],
+    });
+  assert.equal((await invite(40, 60)).status, 409);
+  assert.equal((await invite(25, 30, first.email.toUpperCase())).status, 409);
+  const attempts = await Promise.all([invite(25, 30), invite(25, 30)]);
+  assert.deepEqual(attempts.map((x) => x.status).sort(), [200, 409]);
+  const rows = (await (await api('/inbox/splits', payer.idToken)).json()) as {
+    id: string;
+    share: number;
+    guestCode: string;
+  }[];
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].guestCode, rows[1].guestCode);
+  const decide = (share: number, action: string) =>
+    api('/inbox/decision', payer.idToken, 'POST', {
+      id: rows.find((x) => x.share === share)!.id,
+      action,
+      paidOn: '2024-01-02',
+    });
+  assert.equal((await decide(250, 'cancel')).status, 200);
+  assert.equal((await invite(25, 30)).status, 409);
+  assert.equal((await decide(300, 'settle')).status, 200);
+  for (const friend of [first, second]) await api('/inbox/claim', friend.idToken, 'POST', {});
+  assert.equal((await ledger(first.localId).get()).size, 0);
+  assert.equal((await ledger(second.localId).get()).docs[0].get('amount'), 300);
+  const visible = (await (await api('/inbox/splits', second.idToken)).json()) as Record<string, unknown>[];
+  assert.equal(visible.length, 1);
+  assert.equal(visible[0].source, undefined);
+  assert.equal(visible[0].guestCode, undefined);
+  assert.equal(visible[0].state, 'settled');
 });

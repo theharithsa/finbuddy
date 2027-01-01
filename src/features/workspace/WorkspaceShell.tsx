@@ -15,6 +15,7 @@ const mainPages = [
 ] as const;
 
 const moneyPages = [
+  { id: 'splits', label: 'Friends & Splits', description: 'Split payments and track repayments', icon: Users },
   { id: 'finvision', label: 'FinVision', description: 'Dashboard, goal forecasts and recurring deposits', icon: Target },
   { id: 'bills', label: 'Bills & EMIs', description: 'See payments still due', icon: CalendarDays },
   { id: 'budgets', label: 'Budgets', description: 'Set category spending limits', icon: Wallet },

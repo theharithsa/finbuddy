@@ -50,7 +50,8 @@ export function GmailAutomation({ user }: { user: User }) {
             script.src = 'https://accounts.google.com/gsi/client';
             script.async = true;
             script.onload = () => ready(true);
-            script.onerror = () => notice('Google sign-in could not load. Try again or choose a bill manually.');
+            script.onerror = () =>
+              notice('Google sign-in could not load. Try again or choose a bill manually.');
             document.head.append(script);
             abort.signal.addEventListener('abort', () => script.remove());
           }
@@ -135,12 +136,12 @@ export function GmailAutomation({ user }: { user: User }) {
           <>
             <p>
               Give FinBuddy ongoing read access to your mailbox. We check recent bills and UPI notices on our
-              server, even when the app is closed. The first scan covers 30 days.
+              server, even when the app is closed. The first scan covers 60 days.
             </p>
             <p>
-              We save paid receipts from supported senders and link matching payments. Check skipped messages and
-              attachments manually. We store an encrypted connection and financial entries, without archiving email
-              bodies.
+              We save paid receipts from supported senders and link matching payments. Check skipped messages
+              and attachments manually. We store an encrypted connection and financial entries, without
+              archiving email bodies.
             </p>
             {state?.clientId && (
               <Button disabled={busy || !loaded} onClick={connect}>

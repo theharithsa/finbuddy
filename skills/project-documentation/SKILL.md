@@ -5,6 +5,8 @@ description: Update FinBuddy user help, service references, and release records 
 
 # FinBuddy documentation
 
+Verify the More → Friends & Splits walkthrough with two friends and the payer’s remaining percentage. Distinguish the 60-day Gmail picker and first automatic scan from the 30-day guest link. Check both help and privacy text with scripts/build_public_docs.py.
+
 Keep the public guide, privacy disclosure and docs/expense-inbox.md aligned with background Gmail processing, guest visibility and gross versus net spending.
 
 
