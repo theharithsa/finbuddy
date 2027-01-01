@@ -5,6 +5,8 @@ description: Maintain FinBuddy's React workspace, account and demo entrypoints, 
 
 # FinBuddy web
 
+[Release scope](../../docs/expense-inbox.md) Show Friends & Splits in both environments. Keep Gmail manual and automatic controls in preprod only until restricted-scope approval. Test the production shortcut without Google consent.
+
 [Group payments and Gmail review](../../docs/expense-inbox.md) Use Personal → More → Friends & Splits. Require explicit payment selection when a sibling share already has a matching credit. Keep the Expenses shortcut pointing to the same page. Review each Gmail message as inert text, with a back action, sender, date and pagination through 60 days. Never send preview text with the expense.
 
 Show settled offline shares with zero due and no payment prompt. Hide expired links while keeping Record repayment available to the payer for an unpaid split.

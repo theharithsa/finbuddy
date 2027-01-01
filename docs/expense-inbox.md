@@ -1,6 +1,8 @@
 # Gmail and Friends & Splits
 
-Review build for [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). In Personal, open Expenses for Gmail or More → Friends & Splits for shared payments. Shared profiles and demo ledgers do not opt into these features.
+Friends & Splits is available in Personal. Both Gmail import modes are limited to pre-production until Google approves restricted access. Keep production Gmail credentials and scheduling disabled until approval.
+
+Tracking [#304](https://github.com/theharithsa/finbuddy/issues/304) and [#305](https://github.com/theharithsa/finbuddy/issues/305). In Personal, open Expenses for Gmail or More → Friends & Splits for shared payments. Shared profiles and demo ledgers do not opt into these features.
 
 ## Import automatically
 

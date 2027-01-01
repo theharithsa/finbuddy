@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { firebaseEnvironment } from '@/lib/firebase-environment';
 import { GmailAutomation } from './GmailAutomation';
 
 import { billCandidates } from './bill-candidates';
@@ -21,6 +22,16 @@ interface Props {
 }
 export function ExpenseInbox(props: Props) {
   const [panel, setPanel] = useState<'gmail'>();
+  // Both manual and automatic import require Google's restricted Gmail scope.
+  if (firebaseEnvironment !== 'preprod') {
+    return (
+      <div className="inbox-actions">
+        <Button variant="outline" onClick={props.onSplits}>
+          Friends & Splits
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="inbox-actions">
       <Button variant="outline" onClick={() => setPanel('gmail')}>

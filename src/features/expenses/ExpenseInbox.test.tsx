@@ -4,6 +4,8 @@ import type { User } from 'firebase/auth';
 import { Splits } from './Splits';
 import { ExpenseInbox } from './ExpenseInbox';
 
+const deployment = vi.hoisted(() => ({ firebaseEnvironment: 'preprod' }));
+vi.mock('@/lib/firebase-environment', () => deployment);
 vi.mock('./GmailAutomation', () => ({ GmailAutomation: () => null }));
 vi.mock('./gmail-bills', () => ({
   gmailBills: async () => ({
@@ -30,6 +32,15 @@ const payment = {
   amount: 1000,
   createdAt: '2024-01-01',
 };
+test('production offers splits without starting Gmail authorization', () => {
+  deployment.firebaseEnvironment = 'prod';
+  const open = vi.fn();
+  render(<ExpenseInbox user={user} expenses={[]} categories={[]} onSplits={open} />);
+  expect(screen.queryByText('Import from Gmail')).toBeNull();
+  fireEvent.click(screen.getByText('Friends & Splits'));
+  expect(open).toHaveBeenCalledOnce();
+});
+
 function start(split = false) {
   const calls = vi.fn(async (_path: string, options: RequestInit) =>
     Response.json(options.method === 'GET' ? [] : { id: 'abc', result: 'linked' }),
@@ -45,6 +56,7 @@ function start(split = false) {
   return calls;
 }
 afterEach(() => {
+  deployment.firebaseEnvironment = 'preprod';
   cleanup();
   vi.unstubAllGlobals();
 });

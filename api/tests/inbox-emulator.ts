@@ -222,6 +222,16 @@ test('automatic imports match SMS in either order and never commit a stale grant
   await reconcileSms(db, uid);
   assert.equal((await ledger.get()).size, 2);
   const ref = db.collection('prod/data/gmailSync').doc(uid);
+  for (const action of ['connect', 'sync']) {
+    const result = await api(
+      '/inbox/gmail/' + action,
+      user.idToken,
+      'POST',
+      action === 'connect' ? { code: 'synthetic-only' } : {},
+    );
+    assert.equal(result.status, 503);
+    assert.equal(((await result.json()) as { error: { code: string } }).error.code, 'gmail_unavailable');
+  }
   await ref.set({ version: 'current', encrypted: 'synthetic' });
   const status = await api('/inbox/gmail/status', user.idToken);
   assert.equal(status.status, 200);
